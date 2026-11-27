@@ -1,4 +1,32 @@
 import express from "express";
 import cors from "cors";
+import recetteRoutes from "./routes/recette.routes.js";
+import userRoutes from "./routes/user.routes.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
+
+app.use(cors({
+    origin: "http://localhost:4200"
+}));
+
+app.use(express.json());
+
+
+// Test Serveur
+app.get("/api/health", (req,res) =>{
+    res.status(200).json({
+        message: "Bienvenu sur l'API Dishub !"
+    });
+});
+
+// Recettes
+app.use("/api/recipes", recetteRoutes);
+
+//Authentification
+app.use("/api/auth", userRoutes);
+
+// Erreurs
+app.use(errorHandler);
+
+export default app;

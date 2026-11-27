@@ -4,11 +4,8 @@ const recetteSchema = new mongoose.Schema({
     
     userId:{
         type: mongoose.Schema.Types.ObjectId, 
-        ref: "UserID", 
-    },
-    userName:{
-        type: mongoose.Schema.Types.userName,
-        ref: "Username"
+        ref: "User", 
+        required: true
     },
     nom_recette: {
         type: String,
@@ -37,7 +34,7 @@ const recetteSchema = new mongoose.Schema({
         required: true,
     },
     tag:{
-        type: String,
+        type: [String],
         required: true
     },
     createdAt: {

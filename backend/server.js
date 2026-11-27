@@ -7,8 +7,16 @@ dotenv.config();
 
 connectDB();
 
-const PORT = 4200;
+// process.env => va chercher l'url de la base de donnée 
 
-app.listen(PORT, ()=>{
-    console.log(`Server running on port ${PORT}`);
-})
+const PORT = process.env.PORT || 3000;
+
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`Serveur DisHub démarré sur le port ${PORT}`);
+  });
+};
+
+startServer();
