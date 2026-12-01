@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import recetteRoutes from "./routes/recette.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import profileRoutes from "./routes/profile.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -25,6 +26,9 @@ app.use("/api/recipes", recetteRoutes);
 
 //Authentification
 app.use("/api/auth", userRoutes);
+
+// Profile
+app.use("/api/users", profileRoutes);
 
 // Erreurs
 app.use(errorHandler);

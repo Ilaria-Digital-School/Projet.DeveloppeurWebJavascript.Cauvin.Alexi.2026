@@ -66,6 +66,7 @@ export const signup = async(req, res, next) => {
         });
 
     } catch (error) {
+
         if(!error.message){
             error.message = "Erreur lors de l'inscription";
         }
@@ -137,6 +138,7 @@ export const login = async (req, res, next) => {
         });
 
     } catch (error) {
+        
         if(!error.message){
             error.message = "Erreur lors de la connexion";
         }
