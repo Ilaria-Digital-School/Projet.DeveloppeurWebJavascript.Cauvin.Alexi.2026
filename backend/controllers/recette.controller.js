@@ -12,6 +12,7 @@ export const addRecette = async (req, res, next) =>{
             Kcal: req.body.Kcal,
             difficulty: req.body.difficulty,
             people: req.body.people,
+            ingredients: req.body.ingredients,
             instructions: req.body.instructions,
             tag: req.body.tag,
         })
@@ -33,9 +34,7 @@ export const addRecette = async (req, res, next) =>{
             error.message = "Erreur lors de l'ajout de la recette";
             error.statusCode = 500;
         };
-        
-        error.message = "Erreur lors de l'ajout de la recette",
-        error.statusCode = 500;
+    
         next(error);
     }
 }
@@ -105,7 +104,7 @@ export const updateRecette = async (req,res,next) => {
         }
 
         // Modifier la recette
-        const recetteModifiee = await Recette.findByIdAndUpdate(
+        const recetteModifie = await Recette.findByIdAndUpdate(
             req.params.id,
             {
                 nom_recette: req.body.nom_recette,
@@ -114,6 +113,7 @@ export const updateRecette = async (req,res,next) => {
                 Kcal: req.body.Kcal,
                 difficulty: req.body.difficulty,
                 people: req.body.people,
+                ingredients: req.body.ingredients,
                 instructions: req.body.instructions,
                 tag: req.body.tag
             },
@@ -123,13 +123,13 @@ export const updateRecette = async (req,res,next) => {
             }
         );
 
-        if (!recetteModifiee) {
+        if (!recetteModifie) {
             const error = new Error("Recette introuvable !");
             error.statusCode = 404;
             throw error;
         }
 
-        res.status(200).json({message: "recette modifié", recette})
+        res.status(200).json({message: "recette modifié", recetteModifie})
 
     } catch (error) {
         if (!error.statusCode) {

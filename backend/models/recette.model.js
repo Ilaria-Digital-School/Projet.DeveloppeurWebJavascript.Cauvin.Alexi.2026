@@ -29,6 +29,16 @@ const recetteSchema = new mongoose.Schema({
         type: Number,
         required: true,
     },
+    ingredients:{
+        type: [String],
+        required: true,
+        validate: { 
+            validator: function(value) {
+                return value.length > 0;
+            },
+            message: "La recette doit contenir au moins un ingrédient !"
+        }
+    },
     instructions: {
         type: String,
         required: true,
