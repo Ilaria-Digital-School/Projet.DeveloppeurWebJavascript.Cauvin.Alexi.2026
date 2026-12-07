@@ -1,4 +1,5 @@
 import Recette from "../models/recette.model.js";
+import Comment from "../models/comments.model.js";
 
 // Créer une recette 
 
@@ -166,6 +167,17 @@ export const deleteRecette = async (req,res,next) =>{
             error.statusCode = 404;
             throw error;
         }
+
+        // Supprimer les commentaires associés
+        const commentsSuppr = await Comment.deleteMany({
+            recetteId: recette._id
+        });
+
+        res.status(200).json({
+            message: "Recette supprimée avec succès !",
+            recette: recetteSupr,
+            deletedComments: commentsSuppr.deletedCount
+        });
 
         res.status(200).json({message: "recette supprimé !", recette})
 

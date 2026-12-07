@@ -3,6 +3,7 @@ import cors from "cors";
 import recetteRoutes from "./routes/recette.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
+import commentsRoutes from "./routes/comments.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -29,6 +30,9 @@ app.use("/api/auth", userRoutes);
 
 // Profile
 app.use("/api/users", profileRoutes);
+
+// Commentaires
+app.use('/api/recipes', commentsRoutes);
 
 // Erreurs
 app.use(errorHandler);
