@@ -1,5 +1,7 @@
 import Recette from "../models/recette.model.js";
 import Comment from "../models/comments.model.js";
+import { addRatingsToRecettes } from "../utils/rating.utils.js";
+import Rating from "../models/rating.model.js";
 
 // Créer une recette 
 
@@ -44,9 +46,13 @@ export const addRecette = async (req, res, next) =>{
 
 export const getAllRecettes = async (req, res) => {
   try {
+
     const recettes = await Recette.find().populate("userId", "userName");
 
-    res.status(200).json(recettes);
+    const recettesWithRatings = await addRatingsToRecettes(recettes);
+
+    res.status(200).json(recettesWithRatings);
+
   } catch (error) {
     console.error(error);
 
@@ -70,7 +76,9 @@ export const getRecetteByID = async (req,res,next) => {
             throw error;
         }
 
-        res.status(200).json(recette);
+        const recettesWithRatings = await addRatingsToRecettes([recette]);
+
+        res.status(200).json(recettesWithRatings);
 
     } catch (error) {
 
@@ -173,10 +181,17 @@ export const deleteRecette = async (req,res,next) =>{
             recetteId: recette._id
         });
 
+        // Supprimer les notes associées
+        const ratingsSuppr = await Rating.deleteMany({
+            recetteId: recette._id
+        });
+
+
         res.status(200).json({
             message: "Recette supprimée avec succès !",
             recette: recetteSupr,
-            deletedComments: commentsSuppr.deletedCount
+            deletedComments: commentsSuppr.deletedCount,
+            deletedRatings: ratingsSuppr.deletedCount
         });
 
         res.status(200).json({message: "recette supprimé !", recette})

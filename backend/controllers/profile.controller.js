@@ -1,6 +1,7 @@
 import User from "../models/user.model.js";
 import Recette from "../models/recette.model.js";
 import bcrypt from "bcrypt";
+import { addRatingsToRecettes } from "../utils/rating.utils.js";
 
 export const getMyProfil = async (req, res, next) => {
     try {
@@ -101,7 +102,9 @@ export const getMyRecettes = async (req, res, next) => {
 
         const recettes = await Recette.find({userId: req.userId}).populate("userId", "userName");
 
-        res.status(200).json(recettes);
+        const recettesWithRatings = await addRatingsToRecettes(recettes);
+
+        res.status(200).json(recettesWithRatings);
 
     } catch (error) {
 
