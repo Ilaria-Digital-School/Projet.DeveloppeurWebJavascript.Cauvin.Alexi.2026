@@ -2,6 +2,8 @@ import Recette from "../models/recette.model.js";
 import Comment from "../models/comments.model.js";
 import { addRatingsToRecettes } from "../utils/rating.utils.js";
 import Rating from "../models/rating.model.js";
+import Favorite from "../models/favorite.model.js";
+import { deleteFavori } from "./favorite.controller.js";
 
 // Créer une recette 
 
@@ -186,12 +188,18 @@ export const deleteRecette = async (req,res,next) =>{
             recetteId: recette._id
         });
 
+        // Supprimer les favoris associés
+        const favorisSuppr = await Rating.deleteMany({
+            recetteId: recette._id
+        });
+
 
         res.status(200).json({
             message: "Recette supprimée avec succès !",
             recette: recetteSupr,
             deletedComments: commentsSuppr.deletedCount,
-            deletedRatings: ratingsSuppr.deletedCount
+            deletedRatings: ratingsSuppr.deletedCount,
+            deleteFavori: favorisSuppr.deletedCount
         });
 
         res.status(200).json({message: "recette supprimé !", recette})

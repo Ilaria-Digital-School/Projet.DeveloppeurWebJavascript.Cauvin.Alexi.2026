@@ -5,6 +5,7 @@ import userRoutes from "./routes/user.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import commentsRoutes from "./routes/comments.routes.js";
 import ratingRoutes from "./routes/rating.routes.js";
+import favorisRoutes from "./routes/favorite.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -37,6 +38,9 @@ app.use('/api/recipes', commentsRoutes);
 
 // Rating
 app.use("/api/recipes", ratingRoutes);
+
+// Favoris
+app.use("/api/recipes", favorisRoutes);
 
 // Erreurs
 app.use(errorHandler);
