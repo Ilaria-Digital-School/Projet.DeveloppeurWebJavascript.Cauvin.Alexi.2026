@@ -46,3 +46,93 @@ export const addRatingsToRecettes = async (recettes) => {
 
     return recettesWithRatings;
 }
+
+// Filtre
+
+export const buildRatingSortPipeline = (filters, sortOrder) => {
+
+    const pipeline = [
+        // Application des filtres de recherche
+        {
+            $match: filters
+        },
+
+        // Récupération des statistiques de notation
+        {
+            $lookup: {
+                from: Rating.collection.name,
+                localField: "_id",
+                foreignField: "recetteId",
+                pipeline: [
+                    {
+                        $group: {
+                            _id: null,
+                            averageRating: { $avg: "$rating" },
+                            totalRatings: { $sum: 1 }
+                        }
+                    }
+                ],
+                as: "ratingStats"
+            }
+        },
+
+        // Ajout de la moyenne et du nombre de notes
+        {
+            $addFields: {
+                averageRating: {
+                    $ifNull: [
+                        {
+                            $arrayElemAt: [
+                                "$ratingStats.averageRating", 0
+                            ]
+                        },
+                        null
+                    ]
+                },
+                totalRatings: {
+                    $ifNull: [
+                        {
+                            $arrayElemAt: [
+                                "$ratingStats.totalRatings", 0
+                            ]
+                        },
+                        0
+                    ]
+                }
+            }
+        },
+
+        // Identification des recettes notées
+        {
+            $addFields: {
+                hasRating: {
+                    $cond: [
+                        { $gt: ["$totalRatings", 0] },
+                        1,
+                        0
+                    ]
+                }
+            }
+        },
+
+        // Tri des recettes par moyenne
+        {
+            $sort: {
+                hasRating: -1,
+                averageRating: sortOrder,
+                createdAt: -1,
+                _id: -1
+            }
+        },
+
+        // Suppression des propriétés temporaires
+        {
+            $project: {
+                ratingStats: 0,
+                hasRating: 0
+            }
+        }
+    ];
+
+    return pipeline;
+}

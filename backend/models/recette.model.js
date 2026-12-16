@@ -53,6 +53,28 @@ const recetteSchema = new mongoose.Schema({
     }
 });
 
+// Index composé pour le tri chronologique
+recetteSchema.index({
+    createdAt: -1,
+    _id: -1
+});
+
+// Index multikey avec collation française
+recetteSchema.index(
+    { tag: 1 },
+    {
+        collation: {
+            locale: "fr",
+            strength: 1
+        }
+    }
+);
+
+// Index pour la recherche des recettes par auteur
+recetteSchema.index({
+    userId: 1
+});
+
 const recette = mongoose.model("Recette", recetteSchema);
 
 export default recette;

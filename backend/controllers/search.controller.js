@@ -1,0 +1,280 @@
+import Recette from "../models/recette.model.js";
+import { addRatingsToRecettes, buildRatingSortPipeline } from "../utils/rating.utils.js";
+import { buildAccentInsensitiveRegex } from "../utils/search.utils.js";
+
+const searchMaxTimeMS = 5000;
+
+export const searchRecettes = async (req, res, next) => {
+    try {
+
+        // Liste des paramètres autorisés
+        const allowedParams = [
+            "search",
+            "tags",
+            "sortBy",
+            "order",
+            "page",
+            "limit"
+        ];
+
+        // Récupération des paramètres reçus
+        const receivedParams = Object.keys(req.query);
+
+        // Identification des paramètres inconnus
+        const unknownParams = receivedParams.filter(
+            param => !allowedParams.includes(param)
+        );
+
+        // Vérification des paramètres inconnus
+        if (unknownParams.length > 0) {
+            const error = new Error(
+                `Paramètre(s) inconnu(s) : ${unknownParams.join(", ")}`
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Récupération des paramètres
+        const {
+            search,
+            tags,
+            sortBy = "date",
+            order = "desc",
+            page = "1",
+            limit = "12"
+        } = req.query;
+
+        // Vérification du type de search
+        if (search !== undefined && typeof search !== "string") {
+            const error = new Error("Paramètre de recherche invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification de la longueur de search
+        if (search !== undefined && search.length > 100) {
+            const error = new Error(
+                "La recherche ne doit pas dépasser 100 caractères !"
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du type de tags
+        if (tags !== undefined && typeof tags !== "string") {
+            const error = new Error("Paramètre de tags invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification de la longueur du paramètre tags
+        if (tags !== undefined && tags.length > 500) {
+            const error = new Error("Le paramètre tags est trop long !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du critère de tri
+        if (sortBy !== "date" && sortBy !== "rating") {
+            const error = new Error("Critère de tri invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du sens du tri
+        if (order !== "asc" && order !== "desc") {
+            const error = new Error("Sens du tri invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du format de page
+        if (
+            typeof page !== "string" ||
+            !/^[1-9][0-9]*$/.test(page)
+        ) {
+            const error = new Error("Numéro de page invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du format de limit
+        if (
+            typeof limit !== "string" ||
+            !/^[1-9][0-9]*$/.test(limit)
+        ) {
+            const error = new Error("Limite de recettes invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Conversion des paramètres en nombres
+        const pageNumber = Number(page);
+        const limitNumber = Number(limit);
+
+        // Vérification du numéro de page
+        if (!Number.isSafeInteger(pageNumber)) {
+            const error = new Error("Numéro de page invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du nombre maximal de recettes
+        if (
+            !Number.isSafeInteger(limitNumber) ||
+            limitNumber > 48
+        ) {
+            const error = new Error(
+                "La limite doit être comprise entre 1 et 48 recettes !"
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Calcul du nombre de documents à ignorer
+        const skip = (pageNumber - 1) * limitNumber;
+
+        if (!Number.isSafeInteger(skip)) {
+            const error = new Error("Numéro de page trop élevé !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Création de l'objet contenant les filtres
+        const filters = {};
+
+        // Recherche par nom sans distinction d'accents
+        if (search && search.trim() !== "") {
+            const regex = buildAccentInsensitiveRegex(search.trim());
+
+            if (regex !== "") {
+                filters.nom_recette = {
+                    $regex: regex,
+                    $options: "i"
+                };
+            }
+        }
+
+        // Filtrage par tags
+        if (tags && tags.trim() !== "") {
+
+            const selectedTags = tags
+                .split(",")
+                .map(tag => tag.trim())
+                .filter(tag => tag !== "");
+
+            if (selectedTags.length > 10) {
+                const error = new Error(
+                    "Vous ne pouvez pas sélectionner plus de 10 tags !"
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            if (selectedTags.some(tag => tag.length > 50)) {
+                const error = new Error(
+                    "Un tag ne doit pas dépasser 50 caractères !"
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            if (selectedTags.length > 0) {
+                filters.tag = {
+                    $all: selectedTags
+                };
+            }
+        }
+
+        // Détermination de la collation selon les filtres utilisés
+        const searchCollation = filters.tag ? { locale: "fr", strength: 1 } : { locale: "simple" };
+
+        // Comptage des recettes correspondant aux filtres
+        const totalRecettes = await Recette.countDocuments(filters).collation(searchCollation).maxTimeMS(searchMaxTimeMS);
+
+        // Calcul du nombre total de pages
+        const totalPages = Math.ceil(totalRecettes / limitNumber);
+
+        // Construction des informations de pagination
+        const pagination = {
+            currentPage: pageNumber,
+            limit: limitNumber,
+            totalRecettes: totalRecettes,
+            totalPages: totalPages
+        };
+
+        // Aucun résultat disponible sur la page demandée
+        if (skip >= totalRecettes) {
+            return res.status(200).json({
+                recettes: [],
+                pagination: pagination
+            });
+        }
+
+        // Définition du sens du tri
+        const sortOrder = order === "asc" ? 1 : -1;
+
+        // Tri par moyenne des évaluations
+        if (sortBy === "rating") {
+
+            // Construction du pipeline
+            const pipeline = buildRatingSortPipeline(
+                filters,
+                sortOrder
+            );
+
+            // Ajout de la pagination au pipeline
+            pipeline.push(
+                { $skip: skip },
+                { $limit: limitNumber }
+            );
+
+            // Exécution de l'agrégation
+            const recettes = await Recette.aggregate(pipeline).collation(searchCollation).option({
+                maxTimeMS: searchMaxTimeMS
+            });
+
+            // Récupération du nom des auteurs
+            await Recette.populate(recettes, {
+                path: "userId",
+                select: "userName"
+            });
+
+            return res.status(200).json({
+                recettes: recettes,
+                pagination: pagination
+            });
+        }
+
+        // Construction de l'objet de tri par date
+        const sortOptions = {
+            createdAt: sortOrder,
+            _id: sortOrder
+        };
+
+        // Récupération des recettes avec pagination
+        const recettes = await Recette.find(filters).collation(searchCollation).sort(sortOptions).skip(skip).limit(limitNumber).maxTimeMS(searchMaxTimeMS).populate("userId", "userName");
+        
+        // Ajout des statistiques de notation
+        const recettesWithRatings = await addRatingsToRecettes(recettes);
+
+        // Envoi des recettes et des informations de pagination
+        res.status(200).json({
+            recettes: recettesWithRatings,
+            pagination: pagination
+        });
+
+    } catch (error) {
+        if (error.code === 50) {
+            error.message = "La recherche a dépassé le temps autorisé !";
+            error.statusCode = 503;
+        }
+
+        if (!error.statusCode) {
+            error.message = "Erreur lors de la recherche des recettes !";
+            error.statusCode = 500;
+        }
+
+        next(error);
+    }
+}
