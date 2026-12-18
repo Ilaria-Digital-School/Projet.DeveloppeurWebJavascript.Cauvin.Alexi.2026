@@ -1,5 +1,5 @@
 import express from "express";
-import { addRating, getMyRating, getRatingByRecette, updateRating, deleteRating } from "../controllers/rating.contoller.js";
+import { addRating, getMyRating, getRatingByRecette, updateRating, deleteRating } from "../controllers/rating.controller.js";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
