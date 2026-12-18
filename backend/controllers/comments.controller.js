@@ -1,12 +1,20 @@
+import mongoose from "mongoose";
 import Comment from "../models/comments.model.js";
 import Recette from "../models/recette.model.js";
+import { resolveReports } from "../utils/report.utils.js";
 
 export const addComment = async (req, res, next) => {
     try {
 
-        const { content, parentId } = req.body;
+        const { content, parentId } = req.body || {};
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -15,14 +23,20 @@ export const addComment = async (req, res, next) => {
         }
 
         // format du commentaire
-        if (typeof content !== "string" || content.trim() === "") {
-            const error = new Error("Le commentaire est obligatoire !");
+        if ( typeof content !== "string" || !content.trim() || content.trim().length > 500 ) {
+            const error = new Error("Le commentaire doit contenir entre 1 et 500 caractères !");
             error.statusCode = 400;
             throw error;
         }
 
         // commentaire est une réponse
         if (parentId !== undefined && parentId !== null) {
+
+            if (typeof parentId !== "string" || !mongoose.isObjectIdOrHexString(parentId)) {
+                const error = new Error("Identifiant du commentaire parent invalide !");
+                error.statusCode = 400;
+                throw error;
+            }
 
             const parentComment = await Comment.findById(parentId);
 
@@ -57,10 +71,7 @@ export const addComment = async (req, res, next) => {
 
         await comment.save();
 
-        res.status(201).json({
-            message: "Commentaire ajouté avec succès !",
-            comment
-        });
+        res.status(201).json({ message: "Commentaire ajouté avec succès !", comment });
 
     } catch (error) {
 
@@ -86,6 +97,12 @@ export const getCommentsByRecette = async (req, res, next) => {
     try {
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -135,7 +152,14 @@ export const getCommentsByRecette = async (req, res, next) => {
 export const updateComment = async (req, res, next) => {
     try {
 
-        const { content } = req.body;
+        const { content } = req.body || {};
+
+        // Vérification de l'identifiant
+        if (!mongoose.isObjectIdOrHexString(req.params.commentId)) {
+            const error = new Error("Identifiant de commentaire invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         const comment = await Comment.findById(req.params.commentId);
 
@@ -145,28 +169,38 @@ export const updateComment = async (req, res, next) => {
             throw error;
         }
 
+        // Vérification de l'auteur
         if (comment.userId.toString() !== req.userId) {
             const error = new Error("Vous ne pouvez pas modifier ce commentaire !");
             error.statusCode = 403;
             throw error;
         }
 
-        if (typeof content !== "string" || content.trim() === "") {
-            const error = new Error("Le commentaire est obligatoire !");
+        // Validation du contenu
+        if (
+            typeof content !== "string" ||
+            !content.trim() ||
+            content.trim().length > 500
+        ) {
+            const error = new Error("Le commentaire doit contenir entre 1 et 500 caractères !");
             error.statusCode = 400;
             throw error;
         }
 
         // Modifier le contenu du commentaire
-        comment.content = content;
+        comment.content = content.trim();
 
         await comment.save();
 
-        res.status(200).json({message: "Commentaire modifié avec succès !", comment});
+        res.status(200).json({
+            message: "Commentaire modifié avec succès !",
+            comment
+        });
 
     } catch (error) {
 
         if (error.name === "ValidationError") {
+            error.message = "Les données du commentaire sont invalides !";
             error.statusCode = 400;
         }
 
@@ -182,12 +216,18 @@ export const updateComment = async (req, res, next) => {
 
         next(error);
     }
-}
+};
 
 export const deleteComment = async (req, res, next) => {
     try {
 
         const comment = await Comment.findById(req.params.commentId);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.commentId)) {
+            const error = new Error("Identifiant de commentaire invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!comment || comment.isDeleted === true) {
             const error = new Error("Commentaire introuvable !");
@@ -217,6 +257,9 @@ export const deleteComment = async (req, res, next) => {
             await Comment.findByIdAndDelete(comment._id);
 
         }
+
+        // Clôture des signalements associés
+        await resolveReports("Comment", comment._id);
 
         res.status(200).json({
             message: "Commentaire supprimé avec succès !"

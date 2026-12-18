@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Favorite from "../models/favorite.model.js";
 import Recette from "../models/recette.model.js";
 import { addRatingsToRecettes } from "../utils/rating.utils.js";
@@ -6,6 +7,12 @@ export const addFavori = async (req, res, next) => {
     try {
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -64,6 +71,12 @@ export const deleteFavori = async (req, res, next) => {
 
         const recette = await Recette.findById(req.params.id);
 
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
         if (!recette) {
             const error = new Error("Recette introuvable !");
             error.statusCode = 404;
@@ -104,6 +117,12 @@ export const getMyFavori = async (req, res, next) => {
     try {
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");

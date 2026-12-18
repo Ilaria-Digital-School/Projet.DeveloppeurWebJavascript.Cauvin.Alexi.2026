@@ -1,49 +1,48 @@
+import mongoose from "mongoose";
 import Recette from "../models/recette.model.js";
 import Comment from "../models/comments.model.js";
-import { addRatingsToRecettes } from "../utils/rating.utils.js";
 import Rating from "../models/rating.model.js";
 import Favorite from "../models/favorite.model.js";
-import { deleteFavori } from "./favorite.controller.js";
 import favorite from "../models/favorite.model.js";
+import { validateRecetteData } from "../utils/recette.utils.js";
+import { addRatingsToRecettes } from "../utils/rating.utils.js";
+import { resolveReports } from "../utils/report.utils.js";
+
 
 // Créer une recette 
 
-export const addRecette = async (req, res, next) =>{
+export const addRecette = async (req, res, next) => {
     try {
-        const recette = new Recette({
-            userId: req.userId,
-            nom_recette: req.body.nom_recette,
-            imgUrl: req.body.imgUrl,
-            time: req.body.time,
-            Kcal: req.body.Kcal,
-            difficulty: req.body.difficulty,
-            people: req.body.people,
-            ingredients: req.body.ingredients,
-            instructions: req.body.instructions,
-            tag: req.body.tag,
-        })
 
-        await recette.save()
+        const recetteData = validateRecetteData(req.body);
+
+        const recette = new Recette({
+            ...recetteData,
+            userId: req.userId
+        });
+
+        await recette.save();
 
         res.status(201).json({
             message: "Recette ajoutée avec succès",
             recette
-        })
+        });
 
     } catch (error) {
 
-        console.error("Erreur originale :", error);
-
         if (error.name === "ValidationError") {
             error.statusCode = 400;
-        } else {
+            error.message = "Les données de la recette sont invalides !";
+        }
+
+        if (!error.statusCode) {
             error.message = "Erreur lors de l'ajout de la recette";
             error.statusCode = 500;
-        };
-    
+        }
+
         next(error);
     }
-}
+};
 
 // Récupérer toutes les recettes
 
@@ -71,7 +70,13 @@ export const getAllRecettes = async (req, res, next) => {
 export const getRecetteByID = async (req,res,next) => {
     try {
 
-        const recette = await Recette.findById(req.params.id).populate("userId", "userName");;
+        const recette = await Recette.findById(req.params.id).populate("userId", "userName");
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if(!recette){
             const error = new Error("Recette Introuvable !");
@@ -95,9 +100,16 @@ export const getRecetteByID = async (req,res,next) => {
 
 // Modifier une recette
 
-export const updateRecette = async (req,res,next) => {
+export const updateRecette = async (req, res, next) => {
     try {
-        
+
+        // Vérifier l'identifiant
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
         // Rechercher la recette
         const recette = await Recette.findById(req.params.id);
 
@@ -115,20 +127,13 @@ export const updateRecette = async (req,res,next) => {
             throw error;
         }
 
+        // Valider les données
+        const recetteData = validateRecetteData(req.body);
+
         // Modifier la recette
         const recetteModifie = await Recette.findByIdAndUpdate(
             req.params.id,
-            {
-                nom_recette: req.body.nom_recette,
-                imgUrl: req.body.imgUrl,
-                time: req.body.time,
-                Kcal: req.body.Kcal,
-                difficulty: req.body.difficulty,
-                people: req.body.people,
-                ingredients: req.body.ingredients,
-                instructions: req.body.instructions,
-                tag: req.body.tag
-            },
+            recetteData,
             {
                 new: true,
                 runValidators: true
@@ -141,21 +146,39 @@ export const updateRecette = async (req,res,next) => {
             throw error;
         }
 
-        res.status(200).json({message: "recette modifié", recetteModifie})
+        res.status(200).json({
+            message: "recette modifié",
+            recetteModifie
+        });
 
     } catch (error) {
+
+        if (error.name === "ValidationError") {
+            error.statusCode = 400;
+            error.message = "Les données de la recette sont invalides !";
+        }
+
         if (!error.statusCode) {
             error.message = "Erreur lors de la modification de la recette !";
             error.statusCode = 500;
         }
+
         next(error);
     }
-}
+};
 
 // Supprimer une recette 
 
-export const deleteRecette = async (req,res,next) =>{
+export const deleteRecette = async (req, res, next) => {
+    
     try {
+
+        // Vérification de l'identifiant
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         const recette = await Recette.findById(req.params.id);
 
@@ -165,13 +188,22 @@ export const deleteRecette = async (req,res,next) =>{
             throw error;
         }
 
+        // Vérification du propriétaire
         if (recette.userId.toString() !== req.userId) {
             const error = new Error("Vous ne pouvez pas supprimer cette recette !");
             error.statusCode = 403;
             throw error;
         }
-        
-        const recetteSupr = await Recette.findByIdAndDelete(req.params.id)
+
+        // Récupération des identifiants des commentaires
+        const comments = await Comment.find({
+            recetteId: recette._id
+        }).select("_id");
+
+        const commentIds = comments.map(comment => comment._id);
+
+        // Suppression de la recette
+        const recetteSupr = await Recette.findByIdAndDelete(recette._id);
 
         if (!recetteSupr) {
             const error = new Error("Recette introuvable !");
@@ -179,21 +211,26 @@ export const deleteRecette = async (req,res,next) =>{
             throw error;
         }
 
-        // Supprimer les commentaires associés
+        // Suppression des commentaires associés
         const commentsSuppr = await Comment.deleteMany({
             recetteId: recette._id
         });
 
-        // Supprimer les notes associées
+        // Suppression des notes associées
         const ratingsSuppr = await Rating.deleteMany({
             recetteId: recette._id
         });
 
-        // Supprimer les favoris associés
+        // Suppression des favoris associés
         const favorisSuppr = await Favorite.deleteMany({
             recetteId: recette._id
         });
 
+        // Clôture des signalements de la recette
+        await resolveReports("Recette", recette._id);
+
+        // Clôture des signalements des commentaires
+        await resolveReports("Comment", commentIds);
 
         res.status(200).json({
             message: "Recette supprimée avec succès !",
@@ -204,14 +241,17 @@ export const deleteRecette = async (req,res,next) =>{
         });
 
     } catch (error) {
+
         if (error.name === "CastError") {
             error.message = "Identifiant de recette invalide !";
             error.statusCode = 400;
         }
+
         if (!error.statusCode) {
             error.message = "Erreur lors de la suppression de la recette";
             error.statusCode = 500;
         }
+
         next(error);
     }
-}
+};

@@ -1,9 +1,11 @@
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import User from "../models/user.model.js";
 
-export const verifyToken = (req, res, next) => {
+export const verifyToken = async (req, res, next) => {
     try {
 
-        // Récupérer le token
+        // Récupération du header Authorization
         const authHeader = req.headers.authorization;
 
         if (!authHeader) {
@@ -12,32 +14,81 @@ export const verifyToken = (req, res, next) => {
             throw error;
         }
 
-        // Récupérer le Bearer Token
-        const token = authHeader.split(" ")[1];
+        // Vérification du format Bearer
+        const [type, token, extra] = authHeader.split(" ");
 
-        // Vérifier le format du header
-        if (!authHeader.startsWith("Bearer ") || !token) {
+        if (type !== "Bearer" || !token || extra !== undefined) {
             const error = new Error("Format du token invalide !");
             error.statusCode = 401;
             throw error;
         }
 
-        // Vérification du token
+        // Vérification du JWT
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET,
-            { algorithms: ["HS256"] }
+            {
+                algorithms: ["HS256"]
+            }
         );
 
-        // Récupérer user ID à partir du Token
-        req.userId = decoded.userId;
+        // Vérification des données du JWT
+        if (
+            typeof decoded !== "object" ||
+            decoded === null ||
+            typeof decoded.userId !== "string" ||
+            !mongoose.isObjectIdOrHexString(decoded.userId) ||
+            !Number.isInteger(decoded.tokenVersion) ||
+            decoded.tokenVersion < 0 ||
+            !Number.isFinite(decoded.exp)
+        ) {
+            const error = new Error("Token invalide !");
+            error.statusCode = 401;
+            throw error;
+        }
+
+        // Vérification de l'existence de l'utilisateur
+        const user = await User.findById(decoded.userId)
+            .select("tokenVersion");
+
+        if (!user) {
+            const error = new Error("Utilisateur introuvable !");
+            error.statusCode = 401;
+            throw error;
+        }
+
+        // Vérification de la version du JWT
+        if (decoded.tokenVersion !== (user.tokenVersion ?? 0)) {
+            const error = new Error("Session expirée, veuillez vous reconnecter !");
+            error.statusCode = 401;
+            throw error;
+        }
+
+        // Transmission de l'identifiant au controller
+        req.userId = user._id.toString();
 
         next();
 
     } catch (error) {
-        if (!error.message) {
-            error.message = "Erreur lors de la verification du token";
+
+        if (error.name === "TokenExpiredError") {
+            error.statusCode = 401;
+            error.message = "Token expiré !";
         }
+
+        if (
+            error.name === "JsonWebTokenError" ||
+            error.name === "NotBeforeError"
+        ) {
+            error.statusCode = 401;
+            error.message = "Token invalide !";
+        }
+
+        if (!error.statusCode) {
+            error.statusCode = 500;
+            error.message = "Erreur lors de la vérification du token !";
+        }
+
         next(error);
     }
 };

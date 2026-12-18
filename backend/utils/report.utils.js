@@ -1,6 +1,6 @@
 import Report from "../models/report.model.js";
 
-export const resolveReports = async ( targetType, targetId, adminId ) => {
+export const resolveReports = async ( targetType, targetId, adminId = null ) => {
 
     const targetIds = Array.isArray(targetId)
         ? targetId

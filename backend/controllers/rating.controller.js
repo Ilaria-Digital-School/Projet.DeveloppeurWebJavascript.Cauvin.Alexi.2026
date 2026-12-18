@@ -1,12 +1,19 @@
+import mongoose from "mongoose";
 import Rating from "../models/rating.model.js";
 import Recette from "../models/recette.model.js";
 
 export const addRating = async (req, res, next) => {
     try {
         
-        const { rating } = req.body;
+        const { rating } = req.body || {};
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -80,6 +87,12 @@ export const getRatingByRecette = async (req, res, next) => {
     try {
 
         const recette = await Recette.findById(req.params.id);
+        
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -138,6 +151,12 @@ export const getMyRating = async (req, res, next) => {
 
         const recette = await Recette.findById(req.params.id);
 
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
         if (!recette) {
             const error = new Error("Recette introuvable !");
             error.statusCode = 404;
@@ -179,9 +198,15 @@ export const getMyRating = async (req, res, next) => {
 export const updateRating = async (req, res, next) => {
     try {
 
-        const { rating } = req.body;
+        const { rating } = req.body || {};
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -245,6 +270,12 @@ export const deleteRating = async (req, res, next) => {
     try {
 
         const recette = await Recette.findById(req.params.id);
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de recette invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!recette) {
             const error = new Error("Recette introuvable !");

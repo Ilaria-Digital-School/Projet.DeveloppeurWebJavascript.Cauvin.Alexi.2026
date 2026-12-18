@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Recette from "../models/recette.model.js";
 import bcrypt from "bcrypt";
@@ -27,17 +28,54 @@ export const getMyProfil = async (req, res, next) => {
     }
 }
 
-export const updateMyProfil = async (req, res, next) =>{
+export const updateMyProfil = async (req, res, next) => {
     try {
-        
-        const { userName, imgUrl } = req.body;
+
+        const { userName, imgUrl } = req.body || {};
+
+        const updateData = {};
+
+        // Validation du nom utilisateur
+        if (userName !== undefined) {
+
+            if (
+                typeof userName !== "string" ||
+                userName.trim().length < 2 ||
+                userName.trim().length > 50
+            ) {
+                const error = new Error("Le nom utilisateur est invalide !");
+                error.statusCode = 400;
+                throw error;
+            }
+
+            updateData.userName = userName.trim();
+        }
+
+        // Validation de l'image de profil
+        if (imgUrl !== undefined) {
+
+            if (
+                typeof imgUrl !== "string" ||
+                imgUrl.trim().length > 2048
+            ) {
+                const error = new Error("L'image de profil est invalide !");
+                error.statusCode = 400;
+                throw error;
+            }
+
+            updateData.imgUrl = imgUrl.trim();
+        }
+
+        // Vérification des données à modifier
+        if (Object.keys(updateData).length === 0) {
+            const error = new Error("Aucune donnée à modifier !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         const user = await User.findByIdAndUpdate(
             req.userId,
-            {
-                userName: userName,
-                imgUrl: imgUrl
-            },
+            updateData,
             {
                 new: true,
                 runValidators: true
@@ -50,12 +88,16 @@ export const updateMyProfil = async (req, res, next) =>{
             throw error;
         }
 
-        res.status(200).json({message: "Profil modifié avec succès !", user });
+        res.status(200).json({
+            message: "Profil modifié avec succès !",
+            user
+        });
 
     } catch (error) {
-        
+
         if (error.name === "ValidationError") {
             error.statusCode = 400;
+            error.message = "Les données renseignées sont invalides !";
         }
 
         if (!error.statusCode) {
@@ -64,14 +106,19 @@ export const updateMyProfil = async (req, res, next) =>{
         }
 
         next(error);
-
     }
-}
+};
 
 export const getUserProfile = async (req, res, next) => {
     try {
 
         const user = await User.findById(req.params.id).select("userName imgUrl createdAt");
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant utilisateur invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         if (!user) {
             const error = new Error("Utilisateur introuvable !");
@@ -120,7 +167,7 @@ export const getMyRecettes = async (req, res, next) => {
 export const updatePassword = async (req, res, next) => {
     try {
 
-        const { oldPwd, newPwd, confirmPwd } = req.body;
+        const { oldPwd, newPwd, confirmPwd } = req.body || {};
 
         if (!oldPwd || !newPwd || !confirmPwd) {
             const error = new Error("Tous les champs sont obligatoires !");
@@ -140,8 +187,8 @@ export const updatePassword = async (req, res, next) => {
             throw error;
         }
 
-        if (Buffer.byteLength(newPwd, "utf8") > 72) {
-            const error = new Error("Le mot de passe est trop long !");
+        if (Buffer.byteLength(oldPwd, "utf8") > 72) {
+            const error = new Error("L'ancien mot de passe est trop long !");
             error.statusCode = 400;
             throw error;
         }
@@ -180,12 +227,19 @@ export const updatePassword = async (req, res, next) => {
 
         user.pwd = hashedPassword;
 
+        // Invalidation des anciens JWT
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
         await user.save();
 
         res.status(200).json({message: "Mot de passe modifié avec succès !"});
 
     } catch (error) {
-
+        if (error.name === "ValidationError") {
+            error.statusCode = 400;
+            error.message = "Les données renseignées sont invalides !";
+        }
+        
         if (!error.statusCode) {
             error.message = "Erreur lors de la modification du mot de passe";
             error.statusCode = 500;

@@ -31,6 +31,16 @@ export const getAllUsers = async (req, res, next) => {
 export const getAllReports = async (req, res, next) => {
     try {
 
+        const allowedFilters = ["status", "targetType"];
+
+        const invalidFilters = Object.keys(req.query).filter(key => !allowedFilters.includes(key));
+
+        if (invalidFilters.length > 0) {
+            const error = new Error("Paramètre de filtrage invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
         const { status, targetType } = req.query;
 
         const filters = {};
@@ -94,6 +104,12 @@ export const getAllReports = async (req, res, next) => {
 
 export const getReportById = async (req, res, next) => {
     try {
+
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            const error = new Error("Identifiant de signalement invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
 
         const report = await Report.findById(req.params.id)
             .populate("userId", "userName imgUrl")

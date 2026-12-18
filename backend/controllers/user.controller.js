@@ -5,60 +5,77 @@ import jwt from "jsonwebtoken";
 
 //INSCRIPTION
 
-export const signup = async(req, res, next) => {
+export const signup = async (req, res, next) => {
     try {
 
-        // recuperation des données
-        const {userName, email, pwd} = req.body;
+        const {userName, email, pwd} = req.body || {};
 
-        // Vérification des champs 
-        if (!userName || !email || !pwd) {
-            return res.status(400).json({
-                message: "Tous les champs sont obligatoires"
-            });
+        if (
+            typeof userName !== "string" ||
+            typeof email !== "string" ||
+            typeof pwd !== "string"
+        ) {
+            const error = new Error("Les données renseignées sont invalides !");
+            error.statusCode = 400;
+            throw error;
         }
 
-        // Vérification du mot de passe
-        if (typeof pwd !== "string" || pwd.length < 8) {
+        const normalizedUserName = userName.trim();
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (
+            normalizedUserName.length < 2 ||
+            normalizedUserName.length > 50
+        ) {
+            const error = new Error("Le nom utilisateur doit contenir entre 2 et 50 caractères !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        if (
+            normalizedEmail.length > 254 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+        ) {
+            const error = new Error("L'adresse email est invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        if (pwd.length < 8) {
             const error = new Error("Le mot de passe doit contenir au moins 8 caractères !");
             error.statusCode = 400;
             throw error;
         }
 
-        // Limite technique de bcrypt
         if (Buffer.byteLength(pwd, "utf8") > 72) {
-            const error = new Error("Le mot de passe est trop long !");
+            const error = new Error("Le mot de passe ne doit pas dépasser 72 octets !");
             error.statusCode = 400;
             throw error;
         }
 
-        // Vérifier si l'utilisateur ou email existe
-        const existedUser = await User.findOne({email: email});
+        const userExist = await User.findOne({
+            email: normalizedEmail
+        });
 
-        if(existedUser) {
-            const error = new Error("Email déjà utilisé !");
-            error.statusCode = 400;
+        if (userExist) {
+            const error = new Error("Cette adresse email est déjà utilisée !");
+            error.statusCode = 409;
             throw error;
         }
 
-        
+        const hashedPwd = await bcrypt.hash(pwd, 12);
 
-        // Hash du pwd
-        const hashedPassword = await bcrypt.hash(pwd, 12);
-
-        // Création de l'utilisateur
         const user = new User({
-            userName,
-            email,
-            pwd: hashedPassword,
+            userName: normalizedUserName,
+            email: normalizedEmail,
+            pwd: hashedPwd,
             userRole: "user"
-        })
+        });
 
-        // Sauvegarde dans la BDD
         await user.save();
 
         res.status(201).json({
-            message: "Inscription réussi !", 
+            message: "Utilisateur créé avec succès !",
             userId: user._id,
             userName: user.userName,
             email: user.email,
@@ -67,14 +84,25 @@ export const signup = async(req, res, next) => {
 
     } catch (error) {
 
-        if(!error.message){
-            error.message = "Erreur lors de l'inscription";
+        if (error.code === 11000) {
+            error.statusCode = 409;
+            error.message = "Cette adresse email est déjà utilisée !";
         }
+
+        if (error.name === "ValidationError") {
+            error.statusCode = 400;
+            error.message = "Les données renseignées sont invalides !";
+        }
+
+        if (!error.message) {
+            error.message = "Erreur lors de la création de l'utilisateur !";
+        }
+
         next(error);
     }
-}
+};
 
-// CONNEXION 
+// CONNEXION
 
 export const login = async (req, res, next) => {
     try {
@@ -94,9 +122,29 @@ export const login = async (req, res, next) => {
             throw error;
         }
 
+        // Normalisation de l'adresse email
+        const normalizedEmail = email.trim().toLowerCase();
+
+        // Validation de l'adresse email
+        if (
+            normalizedEmail.length > 254 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+        ) {
+            const error = new Error("L'adresse email est invalide !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification de la limite bcrypt
+        if (Buffer.byteLength(pwd, "utf8") > 72) {
+            const error = new Error("Le mot de passe ne doit pas dépasser 72 octets !");
+            error.statusCode = 400;
+            throw error;
+        }
+
         // Vérifier User by Email
         const user = await User.findOne({
-            email: email.trim().toLowerCase()
+            email: normalizedEmail
         }).select("+pwd");
 
         if (!user) {
@@ -115,12 +163,12 @@ export const login = async (req, res, next) => {
         }
 
         // Générer un token
-        const token = jwt.sign(
-            {
+        const token = jwt.sign({
                 userId: user._id,
-                userName: user.userName
+                userName: user.userName,
+                tokenVersion: user.tokenVersion ?? 0
             },
-            process.env.JWT_SECRET,
+                process.env.JWT_SECRET,
             {
                 expiresIn: "1d",
                 algorithm: "HS256"
@@ -138,10 +186,11 @@ export const login = async (req, res, next) => {
         });
 
     } catch (error) {
-        
-        if(!error.message){
+
+        if (!error.message) {
             error.message = "Erreur lors de la connexion";
         }
+
         next(error);
     }
-}
+};

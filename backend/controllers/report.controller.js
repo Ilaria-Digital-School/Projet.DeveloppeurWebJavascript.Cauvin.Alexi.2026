@@ -50,7 +50,7 @@ export const addReport = async (req, res, next) => {
         // Vérification de la précision facultative
         if (
             typeof details !== "string" ||
-            details.length > 500
+            details.trim().length > 500
         ) {
             const error = new Error(
                 "La précision doit être un texte de 500 caractères maximum !"
@@ -122,7 +122,7 @@ export const addReport = async (req, res, next) => {
             targetType: targetType,
             targetId: target._id,
             reason: reason,
-            details: details
+            details: details.trim()
         });
 
         await report.save();

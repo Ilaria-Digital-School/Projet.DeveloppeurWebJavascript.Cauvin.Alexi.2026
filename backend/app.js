@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import recetteRoutes from "./routes/recette.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
@@ -12,11 +13,17 @@ import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
 
+app.use(helmet());
+
 app.use(cors({
-    origin: "http://localhost:4200"
+    origin: "http://localhost:4200",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-app.use(express.json());
+app.use(express.json({
+    limit: "100kb"
+}));
 
 
 // Test Serveur
@@ -47,6 +54,13 @@ app.use("/api/recipes", favorisRoutes);
 // Signalement
 app.use("/api/admin", adminRoutes);
 app.use("/api/reports", reportRoutes);
+
+// Routes introuvable
+app.use((req, res, next) => {
+    const error = new Error("Route introuvable !");
+    error.statusCode = 404;
+    next(error);
+});
 
 // Erreurs
 app.use(errorHandler);
