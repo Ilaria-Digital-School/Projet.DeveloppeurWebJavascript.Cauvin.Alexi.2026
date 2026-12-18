@@ -4,6 +4,7 @@ import { addRatingsToRecettes } from "../utils/rating.utils.js";
 import Rating from "../models/rating.model.js";
 import Favorite from "../models/favorite.model.js";
 import { deleteFavori } from "./favorite.controller.js";
+import favorite from "../models/favorite.model.js";
 
 // Créer une recette 
 
@@ -46,7 +47,7 @@ export const addRecette = async (req, res, next) =>{
 
 // Récupérer toutes les recettes
 
-export const getAllRecettes = async (req, res) => {
+export const getAllRecettes = async (req, res, next) => {
   try {
 
     const recettes = await Recette.find().populate("userId", "userName");
@@ -62,7 +63,7 @@ export const getAllRecettes = async (req, res) => {
     error.statusCode = 500;
     next(error);
   }
-};
+}
 
 
 // Récupérer une recette par son ID 
@@ -80,7 +81,7 @@ export const getRecetteByID = async (req,res,next) => {
 
         const recettesWithRatings = await addRatingsToRecettes([recette]);
 
-        res.status(200).json(recettesWithRatings);
+        res.status(200).json(recettesWithRatings[0]);
 
     } catch (error) {
 
@@ -189,7 +190,7 @@ export const deleteRecette = async (req,res,next) =>{
         });
 
         // Supprimer les favoris associés
-        const favorisSuppr = await Rating.deleteMany({
+        const favorisSuppr = await Favorite.deleteMany({
             recetteId: recette._id
         });
 
@@ -201,8 +202,6 @@ export const deleteRecette = async (req,res,next) =>{
             deletedRatings: ratingsSuppr.deletedCount,
             deleteFavori: favorisSuppr.deletedCount
         });
-
-        res.status(200).json({message: "recette supprimé !", recette})
 
     } catch (error) {
         if (error.name === "CastError") {
