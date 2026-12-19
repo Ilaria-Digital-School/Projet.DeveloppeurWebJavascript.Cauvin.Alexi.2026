@@ -1,20 +1,18 @@
+import "dotenv/config";
 import app from "./app.js";
 import connectDB from "./config/db.js";
-import dotenv from "dotenv"; 
+import { validateEnv } from "./config/env.js";
 
+validateEnv();
 
-dotenv.config();
-
-// process.env => va chercher l'url de la base de donnée 
-
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 
 const startServer = async () => {
-  await connectDB();
+    await connectDB();
 
-  app.listen(PORT, () => {
-    console.log(`Serveur DisHub démarré sur le port ${PORT}`);
-  });
+    app.listen(PORT, () => {
+        console.log(`Serveur DisHub démarré sur le port ${PORT}`);
+    });
 };
 
 startServer();

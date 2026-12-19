@@ -67,10 +67,8 @@ export const getAllRecettes = async (req, res, next) => {
 
 // Récupérer une recette par son ID 
 
-export const getRecetteByID = async (req,res,next) => {
+export const getRecetteByID = async (req, res, next) => {
     try {
-
-        const recette = await Recette.findById(req.params.id).populate("userId", "userName");
 
         if (!mongoose.isObjectIdOrHexString(req.params.id)) {
             const error = new Error("Identifiant de recette invalide !");
@@ -78,7 +76,10 @@ export const getRecetteByID = async (req,res,next) => {
             throw error;
         }
 
-        if(!recette){
+        const recette = await Recette.findById(req.params.id)
+            .populate("userId", "userName");
+
+        if (!recette) {
             const error = new Error("Recette Introuvable !");
             error.statusCode = 404;
             throw error;
@@ -94,6 +95,7 @@ export const getRecetteByID = async (req,res,next) => {
             error.message = "Erreur lors de la récupération de la recette par ID";
             error.statusCode = 500;
         }
+
         next(error);
     }
 }
