@@ -1,18 +1,31 @@
-<a [routerLink]="['/recipeDetails', recipeInput._id]" class="card_recette">
+<a [routerLink]="['/RecipeDetails', recipeInput._id]" class="card_recette">
+
     <div class="card_img">
-        <img [src]="recipeInput.img" alt="photo de la recette">
+        <img [src]="recipeInput.imgUrl"
+             [alt]="recipeInput.nom_recette">
     </div>
+
     <div class="card_favori" aria-label="favori button">
         <i class="fa-regular fa-heart"></i>
     </div>
-    <div class="card_note" aria-label="rating button">
-        <i class="fa-regular fa-star"></i>
-        <i class="fa-regular fa-star"></i>
-        <i class="fa-regular fa-star"></i>
-        <i class="fa-regular fa-star"></i>
+
+    <div class="card_note">
+
+        @if (recipeInput.averageRating !== null) {
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+            <span>
+                {{ recipeInput.averageRating.toFixed(1) }}/5
+                ({{ recipeInput.totalRatings }})
+            </span>
+        } @else {
+            <span>Pas encore de note</span>
+        }
+
     </div>
+
     <div class="card_text">
-        <h2>{{ recipeInput.name}}</h2>
-        <p>Auteur de la recette</p>
+        <h2>{{ recipeInput.nom_recette }}</h2>
+        <p>{{ recipeInput.userId?.userName }}</p>
     </div>
+
 </a>

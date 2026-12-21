@@ -1,6 +1,4 @@
-import { Component, inject } from '@angular/core';
-import { Header } from '../header/header';
-import { Footer } from '../footer/footer';
+import { Component, inject, signal } from '@angular/core';
 import { RecipeCard } from '../recipe-card/recipe-card';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { RecipeService } from '../../services/recipe-service';
@@ -37,21 +35,21 @@ export class Home {
 
     private recipeService = inject(RecipeService);
 
-    recipes: any[] = [];
+    recipes = signal<any[]>([]);
+    errorMessage = signal<string>('');
 
     ngOnInit() {
-
       this.recipeService.getAllRecipe().subscribe({
-        next: (res: any) => {
-          this.recipes = res;
-          console.log(res);
+        next: (res) => {
+          this.recipes.set(res);
         },
         error: (err) => {
-          console.log(err);
-          alert("Erreur lors de la récupération des recettes");
+          console.error(err);
+          this.errorMessage.set(
+            "Erreur lors de la récupération des recettes"
+          );
         }
       });
 
-    }
-
+  }
 }

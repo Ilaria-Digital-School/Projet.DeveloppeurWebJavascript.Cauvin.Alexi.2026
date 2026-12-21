@@ -95,12 +95,14 @@
 
         <!-- Cards recettes -->
 
-        <div class="wrapper_recipe">
+        @if (errorMessage()) {
+            <p role="alert">{{ errorMessage() }}</p>
+        }
 
-            @for (recipe of recipes; track recipe._id; let i = $index){
+        <div class="wrapper_recipe">
+            @for (recipe of recipes(); track recipe._id) {
                 <app-recipe-card [recipeInput]="recipe"></app-recipe-card>
             }
-            
         </div>
 
         <!-- Pagination -->

@@ -11,7 +11,7 @@
     <nav>
         <div class="wrapper_header_nav">
             <div class="header_nav">
-                <a routerLink="/" ><img src="/assets/img/logo_dishub.png" alt="logo DisHub"></a>
+                <a routerLink="/"><img src="/assets/img/logo_dishub.png" alt="logo DisHub"></a>
                 <div class="burger" [class.active]="menuOuvert" (click)="toggleMenu()">
                     <span></span>
                     <span></span>
@@ -20,7 +20,7 @@
             </div>
             <div class="nav_link" [class.active]="menuOuvert">
                 <a routerLink="/" (click)="fermerMenu()">Home</a>
-                <a routerLink="/allrecipes" (click)="fermerMenu()">Recipe</a>
+                <a routerLink="/Allrecipes" (click)="fermerMenu()">Recipe</a>
                 <a routerLink="/contact" (click)="fermerMenu()">Contact</a>
                 <div class="nav_add_recipe nav_sign">
                     <a routerLink="/createRecipe">Add your recipe</a>
@@ -37,25 +37,32 @@
                 </form>
             </search>
             <div class="wrapper_sign">
-                @if(!getConnectedUser()){
-                <div class="nav_sign">
-                    <a routerLink="/Authentification">Sign In</a>
-                </div>
-                <div class="nav_sign">
-                    <a routerLink="/Authentification">Sign Up</a>
-                </div>
-                }
-                @if(getConnectedUser()){
-                <div class="nav_user_connected hidden">
-                    <a routerLink="/account">
-                        <p>{{getConnectedUser().userName}}</p>
-                        <img src="img/profil/profil.png" alt="profile picture">
-                        <button (click)="logoutUser()">
+                @if (getConnectedUser(); as user) {
+                    <div class="nav_user_connected">
+                        <a routerLink="/Account">
+                            <p>{{ user.userName }}</p>
+
+                            <img [src]="user.imgUrl || '/assets/img/profil/profil.png'" alt="Photo de profil">
+                        </a>
+                        <button type="button" (click)="logoutUser()">
                             Déconnexion
                         </button>
-                    </a>
-                </div>
-            }
+                    </div>
+                } @else {
+                    <div class="nav_sign">
+                        <a routerLink="/Authentificiation"
+                        [queryParams]="{ mode: 'signin' }">
+                            Sign In
+                        </a>
+                    </div>
+
+                    <div class="nav_sign">
+                        <a routerLink="/Authentificiation"
+                        [queryParams]="{ mode: 'signup' }">
+                            Sign Up
+                        </a>
+                    </div>
+                }
             </div>
         </div>
     </nav>

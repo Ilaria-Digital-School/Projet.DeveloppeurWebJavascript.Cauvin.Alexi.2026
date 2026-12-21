@@ -1,5 +1,5 @@
-import { Component, inject, Input, Output, EventEmitter } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, Input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 
 @Component({
@@ -9,8 +9,6 @@ import { Router, RouterLink } from '@angular/router';
   styleUrl: './recipe-card.css',
 })
 export class RecipeCard {
-
-  private Router = inject(Router);
 
   @Input() recipeInput:any;
 

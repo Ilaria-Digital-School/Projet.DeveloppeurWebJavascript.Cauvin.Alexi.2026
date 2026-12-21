@@ -6,13 +6,16 @@ import { AllRecipes } from './components/all-recipes/all-recipes';
 import { Account } from './components/account/account';
 import { RecipeDetails } from './components/recipe-details/recipe-details';
 import { CreateRecipe } from './components/create-recipe/create-recipe';
+import { authGuard } from './guards/auth-guard';
 
 export const routes: Routes = [
-    {path: '', component: Home},
-    {path: 'Authentificiation', component: Authentification, data: {hideLayout: true}},
-    {path: 'Allrecipes', component: AllRecipes},
-    {path: 'Account', component: Account},
-    {path: 'RecipeDetails/:id', component: RecipeDetails},
-    {path: 'createRecipe', component: CreateRecipe},
-    {path: 'contact', component: Contact},
+
+  { path: '', component: Home },
+  { path: 'Authentificiation', component: Authentification, data: { hideLayout: true } },
+  { path: 'Allrecipes', component: AllRecipes },
+  { path: 'Account', component: Account, canActivate: [authGuard] },
+  { path: 'RecipeDetails/:id', component: RecipeDetails },
+  { path: 'createRecipe', component: CreateRecipe, canActivate: [authGuard] },
+  { path: 'contact', component: Contact },
+
 ];

@@ -1,13 +1,47 @@
-<form>
-    <h1>Sign in</h1>
-    <div class="sign_reseau">
-        <a href="#" class="link_reseau"><i class="fab fa-facebook-f"></i></a>
-        <a href="#" class="link_reseau"><i class="fab fa-google-plus-g"></i></a>
-        <a href="#" class="link_reseau"><i class="fa-brands fa-instagram"></i></a>
-    </div>
-    <p>or use your account</p>
-    <input type="email" id="signin_email" name="signin_email" placeholder="Email" aria-label="input pour email" />
-    <input type="password" id="signin_pwd" name="signin_pwd" placeholder="Password" aria-label="input pour mdp" />
-    <a href="#">Forgot your password?</a>
-    <button class="btn_sign" aria-label="bouton connexion">Sign In</button>
+<form class="formulaire" id="connexion-form" [formGroup]="signinForm" (ngSubmit)="signin()">
+
+    <h1>Sign In</h1>
+
+    <p>Sign in to your account</p>
+
+    <!-- Email -->
+
+    <input type="email" id="signin_email" name="signin_email" formControlName="email" placeholder="Email" aria-label="Adresse email" autocomplete="email" required />
+
+    @if (signinForm.get('email')?.invalid && (signinForm.get('email')?.touched || signinForm.get('email')?.dirty)) {
+        <div class="text-danger">
+            @if (signinForm.get('email')?.hasError('required')) {
+                <p>Ce champ est obligatoire</p>
+            } @else if (signinForm.get('email')?.hasError('email')) {
+                <p>Adresse email invalide</p>
+            }
+        </div>
+    }
+
+    <!-- Mot de passe -->
+
+    <input type="password" id="signin_pwd" name="signin_pwd" formControlName="pwd" placeholder="Password" aria-label="Mot de passe" autocomplete="current-password" required />
+
+    @if (signinForm.get('pwd')?.invalid && (signinForm.get('pwd')?.touched || signinForm.get('pwd')?.dirty)) {
+        <div class="text-danger">
+            <p>Ce champ est obligatoire</p>
+        </div>
+    }
+
+    <!-- Récupération du mot de passe -->
+
+    <!-- Message d'erreur du backend -->
+
+    @if (errorMessage()) {
+        <p class="text-danger" role="alert">
+            {{ errorMessage() }}
+        </p>
+    }
+
+    <!-- Bouton de connexion -->
+
+    <button type="submit" [disabled]="signinForm.invalid || isSubmitting()" [class.btn-disabled]="signinForm.invalid || isSubmitting()" class="btn_sign" aria-label="Bouton connexion">
+        {{ isSubmitting() ? 'Connexion...' : 'Sign In' }}
+    </button>
+
 </form>

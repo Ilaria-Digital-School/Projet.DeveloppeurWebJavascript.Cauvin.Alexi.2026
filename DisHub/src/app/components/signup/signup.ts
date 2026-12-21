@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl } from '@angular/forms';
 import { UserService } from '../../services/user-service';
 import { Router } from '@angular/router';
@@ -12,94 +12,120 @@ import { Router } from '@angular/router';
 export class Signup {
 
   signupForm!: FormGroup;
-  users:any = [];
+
+  errorMessage = signal('');
+  successMessage = signal('');
+  isSubmitting = signal(false);
 
   private formBuilder = inject(FormBuilder);
-
   private userService = inject(UserService);
-
   private router = inject(Router);
 
-  ngOnInit():void{
+  ngOnInit(): void {
+
     this.signupForm = this.formBuilder.group({
-      userName:['',[Validators.required]],
-      email:['',[Validators.required]],
-      pwd:['',[Validators.required]],
-      confirmMdp:['',[Validators.required]],
-    },
-    {
+
+      userName: ['', [
+        Validators.required,
+        Validators.minLength(2),
+        Validators.maxLength(50)
+      ]],
+
+      email: ['', [
+        Validators.required,
+        Validators.email,
+        Validators.maxLength(254)
+      ]],
+
+      pwd: ['', [
+        Validators.required,
+        Validators.minLength(8)
+      ]],
+
+      confirmMdp: ['', [
+        Validators.required
+      ]],
+
+    }, {
       validators: this.passwordMatchValidator
     });
+
   }
 
-  loadUsers(){
-    this.userService.getAllUsers().subscribe({
-      next: (res:any) => {
-        this.users = res;
-        console.log(res);
-      },
-      error: (err) => {
-        console.log(err);
-        alert("Erreur lors de la récupération des utilisateurs");
-      }
-    });
-  }
+  // Vérification de la confirmation du mot de passe
+  passwordMatchValidator(control: AbstractControl) {
 
-  passwordMatchValidator(control: AbstractControl){
-
-    // Récupérer le mdp 
     const pwd = control.get('pwd')?.value;
     const confirmMdp = control.get('confirmMdp')?.value;
 
-    // Vérifier s'ils sont identiques
-    if(pwd !== confirmMdp){ return {passwordMissmatch:true}};
+    if (pwd !== confirmMdp) {
+      return { passwordMissmatch: true };
+    }
 
-    // Les 2 mdps sont iidentiques
     return null;
 
   }
 
-  signup(){
+  // Inscription
+  signup(): void {
+
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    // Vérification du formulaire
+    if (this.signupForm.invalid || this.isSubmitting()) {
+      this.signupForm.markAllAsTouched();
+      return;
+    }
 
     const formValue = this.signupForm.value;
 
-    // Transforme / Ajouter les checkboxs
-
-    let interets = [];
-
-    if(formValue.clothes){
-      interets.push('clothes');
-    }
-
-    if(formValue.accesories){
-      interets.push('accesories');
-    }
-
-    // Créer l'objet final
-
+    // Données attendues par notre API
     const userFinal = {
-      userName : formValue.userName,
-      email : formValue.email,
-      pwd : formValue.pwd,
-      confirmMdp : formValue.confirmMdp,
-      role: "Utilisateur"
-    }
+      userName: formValue.userName.trim(),
+      email: formValue.email.trim().toLowerCase(),
+      pwd: formValue.pwd
+    };
+
+    // Début de la requête
+    this.isSubmitting.set(true);
 
     this.userService.addUser(userFinal).subscribe({
-      next : (res:any) => {
-        alert("utilisateur créé avec succès");
-        this.router.navigate(["/connexion"])
-      },
-      error : (err) => {
-        console.log(err);
-        alert("Erreur lors de la création")
-      }
-    })
 
-    this.users = JSON.parse(localStorage.getItem('user') || '[]');
-    this.users.push(userFinal);
-    localStorage.setItem("users", JSON.stringify(this.users));
-    alert("Compte créé avec succés");
+      next: () => {
+
+        this.isSubmitting.set(false);
+        this.signupForm.reset();
+
+        this.successMessage.set(
+          'Compte créé avec succès !'
+        );
+
+      },
+
+      error: (err) => {
+
+        this.isSubmitting.set(false);
+
+        this.errorMessage.set(
+          err.error?.message ||
+          "Erreur lors de la création du compte."
+        );
+
+      }
+
+    });
+
+  }
+
+  // Navigation vers le formulaire de connexion
+  afficherConnexion(): void {
+
+    this.successMessage.set('');
+
+    this.router.navigate(['/Authentificiation'], {
+      queryParams: { mode: 'signin' }
+    });
 
   }
 

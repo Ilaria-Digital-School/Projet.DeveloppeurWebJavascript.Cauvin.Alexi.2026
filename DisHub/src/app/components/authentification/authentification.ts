@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Signup } from '../signup/signup';
 import { Signin } from '../signin/signin';
 
@@ -10,14 +11,39 @@ import { Signin } from '../signin/signin';
 })
 export class Authentification {
 
-  inscriptionActive = false;
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  inscriptionActive = signal(false);
+
+  ngOnInit(): void {
+
+    this.route.queryParamMap.subscribe((params) => {
+
+      this.inscriptionActive.set(
+        params.get('mode') === 'signup'
+      );
+
+    });
+
+  }
 
   afficherInscription(): void {
-    this.inscriptionActive = true;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { mode: 'signup' }
+    });
+
   }
 
   afficherConnexion(): void {
-    this.inscriptionActive = false;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { mode: 'signin' }
+    });
+
   }
 
 }

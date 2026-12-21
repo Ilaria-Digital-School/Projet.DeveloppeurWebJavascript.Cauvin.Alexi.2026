@@ -1,62 +1,44 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { CreateRecipe } from '../components/create-recipe/create-recipe';
-import {map} from 'rxjs';
+import { environment } from '../../environnements/environnement';
 
 @Injectable({
   providedIn: 'root',
 })
 export class RecipeService {
 
-   // Destination /adresse
-  recipeUrl: string = 'http://localhost:4200'
+  // Adresse de notre API REST
+  recipeUrl: string = environment.apiUrl + '/recipes';
 
-
-  //Livreur
+  // Injection de HttpClient
   private httpClient = inject(HttpClient);
 
-  getAllRecipe(){
-
-    return this.httpClient.get<any[]>(this.recipeUrl).pipe(
-      map(recipes =>
-        recipes.map(recipe => ({
-          ...recipe,
-          nameProd : recipe.name.toUpperCase(),
-        }))
-      )
-    )
-  }
-  
-
-
-
-
-  // Reponse : string , boolean / ProduitObj + id (auto généré)
-  AddRecipe(recipeObj:any){
-    const token = localStorage.getItem("token");
-
-    const headers = new HttpHeaders({
-      Authorization: `Bearer $(token)`
-    });
-
-    return this.httpClient.post(this.recipeUrl, recipeObj, {headers});
+  // Récupération de toutes les recettes
+  getAllRecipe() {
+    return this.httpClient.get<any[]>(this.recipeUrl);
   }
 
-  // Reponse : produitObj || null
-  getRecipeByID(id:any){
-    // return this.httpClient.get(`$(this.recipeUrl)/${id}`)
-    //return this.httpClient.get(this.recipeUrl + '/' + id);
-    return this.httpClient.get(this.recipeUrl + '/' + id, {withCredentials: true});
+  // Création d'une recette
+  AddRecipe(recipeObj: any) {
+    return this.httpClient.post(this.recipeUrl, recipeObj);
   }
 
-  // Reponse : string, boolean
-  deleteRecipeByID(id:any){
+  // Récupération d'une recette par son ID
+  getRecipeByID(id: any) {
+    return this.httpClient.get(this.recipeUrl + '/' + id);
+  }
+
+  // Suppression d'une recette
+  deleteRecipeByID(id: any) {
     return this.httpClient.delete(this.recipeUrl + '/' + id);
   }
 
-  // Reponse : string, boolean || recipeObj + id
-  updateRecipe(recipeObj:any){
-    return this.httpClient.put(this.recipeUrl + '/' + recipeObj.id, recipeObj);
+  // Modification d'une recette
+  updateRecipe(recipeObj: any) {
+    return this.httpClient.put(
+      this.recipeUrl + '/' + recipeObj._id,
+      recipeObj
+    );
   }
 
 }

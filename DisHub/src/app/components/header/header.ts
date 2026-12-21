@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from "@angular/router";
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 
 @Component({
@@ -12,6 +12,9 @@ export class Header {
 
   menuOuvert = false;
 
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
   toggleMenu(): void {
     this.menuOuvert = !this.menuOuvert;
   }
@@ -20,23 +23,14 @@ export class Header {
     this.menuOuvert = false;
   }
 
-  private AuthService = inject(AuthService);
-
-  private router = inject(Router);
-
   getConnectedUser() {
-    const user = JSON.parse(localStorage.getItem('connectUser') || 'null');
-    return user;
+    return this.authService.getConnectedUser();
   }
 
   logoutUser() {
-    const user = JSON.parse(localStorage.getItem('connectUser') || 'null');
-
-    if (user != null) {
-      localStorage.removeItem('connectUser');
-      this.router.navigate(['/']);
-    }
-
+    this.authService.logout();
+    this.fermerMenu();
+    this.router.navigate(['/']);
   }
 
 }

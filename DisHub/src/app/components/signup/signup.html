@@ -1,57 +1,104 @@
 <form class="formulaire" id="inscription-form" [formGroup]="signupForm" (ngSubmit)="signup()">
+
     <h1>Sign Up</h1>
 
-    <div class="sign_reseau">
-        <a href="#" class="link_reseau"><i class="fab fa-facebook-f"></i></a>
-        <a href="#" class="link_reseau"><i class="fab fa-google-plus-g"></i></a>
-        <a href="#" class="link_reseau"><i class="fa-brands fa-instagram"></i></a>
-    </div>
-    
-    <p>or use your email for registration</p>
+    <!--<div class="sign_reseau">
+        <a href="#" class="link_reseau">
+            <i class="fab fa-facebook-f"></i>
+        </a>
+        <a href="#" class="link_reseau">
+            <i class="fab fa-google-plus-g"></i>
+        </a>
+        <a href="#" class="link_reseau">
+            <i class="fa-brands fa-instagram"></i>
+        </a>
+    </div>-->
 
-    <input type="text" id="signup_name" formControlName="userName" name="signup_name" placeholder="Name" aria-label="input pour le nom" required/>
-    <!-- Message d'erreur -->
-    @if(signupForm.get('userName')?.invalid && (signupForm.get('userName')?.touched || signupForm.get('userName')?.dirty)){
-        @if(signupForm.get('userName')?.errors?.['required']){
-            <div class="text-danger">
-                <p>Ce champs est obligatoire</p>
-            </div>
-        }
-    } 
+    <p>Create your account</p>
 
-    <input type="email" id="signup_email" formControlName="email" name="signup_email" placeholder="Email" aria-label="input pour l'email" required/>
-    <!-- Message d'erreur -->
-    @if(signupForm.get('email')?.invalid && (signupForm.get('email')?.touched || signupForm.get('email')?.dirty)){
-        @if(signupForm.get('email')?.errors?.['required']){
-            <div class="text-danger">
-                <p>Ce champs est obligatoire</p>
-            </div>
-        }
+    <!-- Nom utilisateur -->
+
+    <input type="text" id="signup_name" formControlName="userName" name="signup_name" placeholder="Name"
+        aria-label="Nom utilisateur" autocomplete="username" required />
+
+    @if (signupForm.get('userName')?.invalid && (signupForm.get('userName')?.touched || signupForm.get('userName')?.dirty)) {
+        <div class="text-danger">
+            @if (signupForm.get('userName')?.hasError('required')) {
+                <p>Ce champ est obligatoire</p>
+            } @else if (signupForm.get('userName')?.hasError('minlength')) {
+                <p>2 caractères minimum</p>
+            } @else if (signupForm.get('userName')?.hasError('maxlength')) {
+                <p>50 caractères maximum</p>
+            }
+        </div>
     }
 
-    <input type="password" id="signup_pwd" name="signup_pwd" formControlName="pwd" placeholder="Password" aria-label="input pour le mot de passe" required/>
-    <!-- Message d'erreur -->
-    @if(signupForm.get('pwd')?.invalid && (signupForm.get('pwd')?.touched || signupForm.get('pwd')?.dirty)){
-        @if(signupForm.get('pwd')?.errors?.['required']){
-            <div class="text-danger">
-                <p>Ce champs est obligatoire</p>
-            </div>
-        } 
+    <!-- Email -->
+
+    <input type="email" id="signup_email" formControlName="email" name="signup_email" placeholder="Email" aria-label="Adresse email" autocomplete="email" required />
+
+    @if (signupForm.get('email')?.invalid && (signupForm.get('email')?.touched || signupForm.get('email')?.dirty)) {
+        <div class="text-danger">
+            @if (signupForm.get('email')?.hasError('required')) {
+                <p>Ce champ est obligatoire</p>
+            } @else if (signupForm.get('email')?.hasError('email')) {
+                <p>Adresse email invalide</p>
+            } @else if (signupForm.get('email')?.hasError('maxlength')) {
+                <p>254 caractères maximum</p>
+            }
+        </div>
     }
 
-    <input type="password" id="signup_confirm_pwd" name="signup_confirm_pwd" formControlName="confirmMdp" placeholder="Confirm your password" aria-label="input pour confirmer le mot de passe" required/>
-    <!-- Message d'erreur -->
-    @if((signupForm.get('confirmMdp')?.touched || signupForm.get('confirmMdp')?.dirty)){
-        @if(signupForm.get('confirmMdp')?.errors?.['required']){
-            <div class="text-danger">
-                <p>Ce champs est obligatoire</p>
-            </div>
-        } @else if (signupForm.hasError('passwordMissmatch')){
-            <div class="text-danger">
-                <p>le mot de passe n'est pas le même</p>
-            </div>
-        }
+    <!-- Mot de passe -->
+
+    <input type="password" id="signup_pwd" name="signup_pwd" formControlName="pwd" placeholder="Password" aria-label="Mot de passe" autocomplete="new-password" required />
+
+    @if (signupForm.get('pwd')?.invalid && (signupForm.get('pwd')?.touched || signupForm.get('pwd')?.dirty)) {
+        <div class="text-danger">
+            @if (signupForm.get('pwd')?.hasError('required')) {
+                <p>Ce champ est obligatoire</p>
+            } @else if (signupForm.get('pwd')?.hasError('minlength')) {
+                <p>8 caractères minimum</p>
+            }
+        </div>
     }
 
-    <button type="submit" [disabled]="signupForm.invalid" [class.btn-disabled]="signupForm.invalid" class="btn_sign" aria-label="bouton inscription">Sign Up</button>
+    <!-- Confirmation du mot de passe -->
+
+    <input type="password" id="signup_confirm_pwd" name="signup_confirm_pwd" formControlName="confirmMdp" placeholder="Confirm your password" aria-label="Confirmation du mot de passe" autocomplete="new-password" required />
+
+    @if (signupForm.get('confirmMdp')?.touched || signupForm.get('confirmMdp')?.dirty) {
+        <div class="text-danger">
+            @if (signupForm.get('confirmMdp')?.hasError('required')) {
+                <p>Ce champ est obligatoire</p>
+            } @else if (signupForm.hasError('passwordMissmatch')) {
+                <p>Les mots de passe ne correspondent pas</p>
+            }
+        </div>
+    }
+
+    <!-- Message d'erreur du backend -->
+
+    @if (errorMessage()) {
+        <p class="text-danger" role="alert">
+            {{ errorMessage() }}
+        </p>
+    }
+
+    <!-- Confirmation de l'inscription -->
+
+    @if (successMessage()) {
+        <p role="status">
+            {{ successMessage() }}
+        </p>
+
+        <button type="button" class="btn_sign" (click)="afficherConnexion()">
+            Sign In
+        </button>
+    } @else {
+        <button type="submit" [disabled]="signupForm.invalid || isSubmitting()" [class.btn-disabled]="signupForm.invalid || isSubmitting()" class="btn_sign" aria-label="Bouton inscription">
+            {{ isSubmitting() ? 'Inscription...' : 'Sign Up' }}
+        </button>
+    }
+
 </form>
