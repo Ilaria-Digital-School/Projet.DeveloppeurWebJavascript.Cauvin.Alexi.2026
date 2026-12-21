@@ -137,7 +137,8 @@ export class AuthService {
     // Routes réservées aux utilisateurs connectés
     const privateRoutes = [
       '/Account',
-      '/createRecipe'
+      '/createRecipe',
+      '/editRecipe'
     ];
 
     const isPrivateRoute = privateRoutes.some(route =>

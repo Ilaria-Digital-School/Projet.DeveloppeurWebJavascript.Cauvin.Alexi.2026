@@ -1,11 +1,13 @@
 import { Component, OnDestroy, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
-import { RecipeForm, RecipeData } from '../../models/recipe.model';
+import { finalize, switchMap, catchError, EMPTY, map } from 'rxjs';
+import { RecipeForm, RecipeData, RecipeDetailsData } from '../../models/recipe.model';
 import { RecipeService } from '../../services/recipe-service';
+import { AuthService } from '../../services/auth-service';
+import { resolveRecipeImageUrl, handleRecipeImageError } from '../../utils/recipe-image.utils';
 
 @Component({
   selector: 'app-create-recipe',
@@ -19,6 +21,26 @@ export class CreateRecipe implements OnDestroy {
   private recipeService = inject(RecipeService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private authService = inject(AuthService);
+
+  // Identification du mode de fonctionnement
+  isEditMode = signal(false);
+
+  // Identifiant de la recette à modifier
+  recipeId = signal<string | null>(null);
+
+  // État du chargement de la recette
+  isRecipeLoading = signal(false);
+
+  // Autorisation d'afficher le formulaire
+  canEditRecipe = signal(false);
+
+  // Message d'erreur du chargement
+  recipeLoadError = signal('');
+
+  // Message concernant les anciennes difficultés
+  difficultyWarning = signal('');
 
   tagCarouselOptions: OwlOptions = {
     loop: false,
@@ -63,9 +85,14 @@ export class CreateRecipe implements OnDestroy {
 
   // Gestion de l'image
   selectedImage: File | null = null;
+  existingImageUrl: string | null = null;
   imagePreview: string | null = null;
   imageError = '';
   isImageLoading = false;
+
+  // Utilitaires d'affichage des images
+  resolveRecipeImageUrl = resolveRecipeImageUrl;
+  handleRecipeImageError = handleRecipeImageError;
 
   // Identification de la sélection en cours
   private imageSelectionId = 0;
@@ -91,7 +118,187 @@ export class CreateRecipe implements OnDestroy {
   isSubmitting = signal(false);
 
   // Identifiant de la recette publiée
-  createdRecipeId = signal<string | null>(null);
+  savedRecipeId = signal<string | null>(null);
+
+  // Identification du formulaire actuellement affiché
+  private formVersion = 0;
+
+  constructor() {
+
+    this.route.paramMap.pipe(switchMap(params => {
+
+      // Récupération de l'identifiant depuis l'URL
+      const id = params.get('id');
+
+      // Initialisation des états
+      this.recipeId.set(id);
+      this.isEditMode.set(id !== null);
+      this.isRecipeLoading.set(id !== null);
+      this.canEditRecipe.set(false);
+      this.recipeLoadError.set('');
+      this.difficultyWarning.set('');
+
+      // Réinitialisation du formulaire
+      this.resetRecipeForm();
+
+      // Mode création : aucune requête GET nécessaire
+      if (id === null) {
+        this.canEditRecipe.set(true);
+        return EMPTY;
+      }
+
+      // Mode modification : récupération de la recette
+      return this.recipeService.getRecipeByID(id).pipe(
+
+        catchError(err => {
+
+          if (err.status === 400) {
+            this.recipeLoadError.set('Invalid recipe ID.');
+
+          } else if (err.status === 404) {
+            this.recipeLoadError.set('Recipe not found.');
+
+          } else if (err.status === 0) {
+            this.recipeLoadError.set(
+              'Unable to reach the server.'
+            );
+
+          } else {
+            this.recipeLoadError.set(
+              'Unable to load this recipe.'
+            );
+          }
+
+          this.isRecipeLoading.set(false);
+
+          return EMPTY;
+        })
+
+      );
+
+    }),
+
+      takeUntilDestroyed(this.destroyRef)
+
+    ).subscribe(recipe => {
+
+      // Vérification du propriétaire
+      const connectedUser = this.authService.getConnectedUser();
+
+      if ( !connectedUser || !recipe.userId || recipe.userId._id !== connectedUser._id ) {
+
+        this.recipeLoadError.set(
+          'You are not allowed to edit this recipe.'
+        );
+
+        this.isRecipeLoading.set(false);
+
+        return;
+      }
+
+      // Préremplissage du formulaire
+      this.prefillRecipeForm(recipe);
+
+      // Autorisation d'afficher le formulaire
+      this.canEditRecipe.set(true);
+      this.isRecipeLoading.set(false);
+
+    });
+
+  }
+
+  // Réinitialisation des données du formulaire
+  private resetRecipeForm(): void {
+
+    this.formVersion++;
+
+    this.recipe = {
+      nom_recette: '',
+      time: null,
+      people: null,
+      Kcal: null,
+      difficulty: '',
+      ingredients: [],
+      instructions: '',
+      tag: []
+    };
+
+    this.newIngredient = '';
+
+    this.availableTags = [
+      'Pizzas',
+      'Burger',
+      'Pâtes',
+      'Légumes',
+      'Viandes'
+    ];
+
+    this.ingredientError = '';
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.savedRecipeId.set(null);
+
+    // Réinitialisation de l'image existante
+    this.existingImageUrl = null;
+
+    // Nettoyage de la sélection d'image
+    this.clearImage();
+
+  }
+
+  // Préremplissage des données de la recette
+  private prefillRecipeForm(recipe: RecipeDetailsData): void {
+
+    // Normalisation de la difficulté
+    const difficulties = recipe.difficulty.map(
+      difficulty => difficulty.trim().toLowerCase()
+    );
+
+    let difficulty = '';
+
+    if (
+      difficulties.length === 1 &&
+      ['easy', 'medium', 'hard'].includes(difficulties[0])
+    ) {
+
+      difficulty = difficulties[0];
+
+    } else {
+
+      this.difficultyWarning.set(
+        'Previous difficulty: ' +
+        (recipe.difficulty.join(', ') || 'Not specified') +
+        '. Please select a difficulty.'
+      );
+
+    }
+
+    // Préremplissage des champs
+    this.recipe = {
+      nom_recette: recipe.nom_recette,
+      time: recipe.time,
+      people: recipe.people,
+      Kcal: recipe.Kcal,
+      difficulty: difficulty,
+      ingredients: [...recipe.ingredients],
+      instructions: recipe.instructions,
+      tag: [...recipe.tag]
+    };
+
+    // Conservation des anciens tags de la recette
+    this.availableTags = [
+      ...new Set([
+        ...this.availableTags,
+        ...recipe.tag
+      ])
+    ];
+
+    // Conservation de l'image actuelle de la recette
+    this.existingImageUrl = recipe.imgUrl ?? null;
+
+  }
+
 
   // Ajout d'un ingrédient
   addIngredient(): void {
@@ -287,13 +494,35 @@ export class CreateRecipe implements OnDestroy {
   // Validation et préparation de la recette
   addOrEditRecipe(recipeForm: NgForm): void {
 
+    // Empêcher une soumission pendant le chargement ou lorsque l'accès au formulaire est refusé
+    if (this.isRecipeLoading() || !this.canEditRecipe()) {
+      return;
+    }
+
+    // Protection temporaire du mode modification
+    if (this.isEditMode()) {
+      this.errorMessage =
+        'Recipe editing is not available yet.';
+      return;
+    }
+
     // Empêcher une double publication
-    if (this.isSubmitting() || this.createdRecipeId()) {
+    if (this.isSubmitting() || this.savedRecipeId()) {
       return;
     }
 
     this.errorMessage = '';
     this.successMessage = '';
+
+    // Identification de l'opération
+    const isEditMode = this.isEditMode();
+    const recipeId = this.recipeId();
+
+    // Vérification de l'identifiant en mode modification
+    if (isEditMode && !recipeId) {
+      this.errorMessage = 'Invalid recipe ID.';
+      return;
+    }
 
     // Attendre la fin de la validation de l'image
     if (this.isImageLoading) {
@@ -387,51 +616,121 @@ export class CreateRecipe implements OnDestroy {
       tag: [...tag]
     };
 
-    // Début de la publication
-    this.isSubmitting.set(true);
+    
+  // Identification du formulaire actuel
+  const currentFormVersion = this.formVersion;
 
-    // Envoi de la recette et de son éventuelle image
-    this.recipeService.AddRecipe( recipeData, this.selectedImage ).pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          this.isSubmitting.set(false);
-        })
-      ).subscribe({
+  // Préparation de la requête selon le mode
+  const saveRequest$ = isEditMode && recipeId ? this.recipeService.updateRecipe(
+      recipeId,
+      recipeData,
+      this.selectedImage
+    ).pipe(
+      map(res => res.recetteModifie._id)
+    ) : this.recipeService.AddRecipe(
+      recipeData,
+      this.selectedImage
+    ).pipe(
+      map(res => res.recette._id)
+    );
 
-        next: (res) => {
+// Début de l'enregistrement
+this.isSubmitting.set(true);
 
-          // Conservation de l'identifiant de la recette créée
-          this.createdRecipeId.set(res.recette._id);
-          this.successMessage = 'Recipe published successfully!';
+// Envoi de la recette
+saveRequest$.pipe(
 
-          // Redirection vers la nouvelle recette
-          this.goToCreatedRecipe();
-        },
-        error: (err) => {
+  takeUntilDestroyed(this.destroyRef),
 
-          if (err.status === 0) {
-            this.errorMessage =
-              'Unable to reach the server. Please check your connection.';
+  finalize(() => {
+    this.isSubmitting.set(false);
+  })
 
-          } else if (err.status === 401) {
-            this.errorMessage =
-              'Your session has expired. Please sign in again.';
+).subscribe({
 
-          } else if (err.status >= 500) {
-            this.errorMessage =
-              'A server error occurred. Please try again later.';
-          } else {
-            this.errorMessage =
-              err.error?.message ||
-              'Unable to publish your recipe.';
-          }
-        }
-      });
+  next: (id) => {
+
+    if (currentFormVersion !== this.formVersion) {
+      return;
+    }
+
+    // Vérification du formulaire actuel
+    if (currentFormVersion !== this.formVersion) {
+      return;
+    }
+
+    // Conservation de l'identifiant enregistré
+    this.savedRecipeId.set(id);
+
+    // Message de confirmation
+    this.successMessage = isEditMode
+      ? 'Recipe updated successfully!'
+      : 'Recipe published successfully!';
+
+    // Redirection vers la recette enregistrée
+    this.goToSavedRecipe();
+
+  },
+
+  error: (err) => {
+
+    if (currentFormVersion !== this.formVersion) {
+      return;
+    }
+
+    // Vérification du formulaire actuel
+    if (currentFormVersion !== this.formVersion) {
+      return;
+    }
+
+    if (err.status === 0) {
+
+      this.errorMessage =
+        'Unable to reach the server. Please check your connection.';
+
+    } else if (err.status === 401) {
+
+      this.errorMessage =
+        'Your session has expired. Please sign in again.';
+
+    } else if (err.status === 403) {
+
+      this.errorMessage =
+        'You are not allowed to edit this recipe.';
+
+    } else if (err.status === 404) {
+
+      this.errorMessage =
+        'Recipe not found.';
+
+    } else if (err.status === 409) {
+
+      this.errorMessage =
+        'The recipe has changed. Please reload it before trying again.';
+
+    } else if (err.status >= 500) {
+
+      this.errorMessage =
+        'A server error occurred. Please try again later.';
+
+    } else {
+
+      this.errorMessage = err.error?.message ||
+        (isEditMode
+          ? 'Unable to update your recipe.'
+          : 'Unable to publish your recipe.');
+
+    }
+
+  }
+
+});
+
   }
   // Navigation vers la recette publiée
-  async goToCreatedRecipe(): Promise<void> {
+  async goToSavedRecipe(): Promise<void> {
 
-    const recipeId = this.createdRecipeId();
+    const recipeId = this.savedRecipeId();
 
     if (!recipeId) {
       return;

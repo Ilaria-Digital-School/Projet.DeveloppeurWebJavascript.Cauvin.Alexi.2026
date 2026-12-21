@@ -2,15 +2,31 @@
 
     <section id="create_recipe" class="create_recipe">
 
-        <h1>Share <span>your</span> Recipe</h1>
+        @if (isEditMode()) {
+            <h1>Edit <span>your</span> Recipe</h1>
+            <p>
+                Update your recipe information, ingredients and instructions.
+            </p>
+        } @else {
+            <h1>Share <span>your</span> Recipe</h1>
+            <p>
+                Share your favourite recipes with the DisHub community. Add your ingredients, instructions and a photo of your dish.
+            </p>
+        }
 
-        <p>
-            Share your favourite recipes with the DisHub community. Add your ingredients, instructions and a photo of your dish.
-        </p>
+        @if (isRecipeLoading()) {
+            <p class="form_loading" role="status">
+                Loading your recipe...
+            </p>
+        } @else if (recipeLoadError()) {
+            <p class="text-danger" role="alert">
+                {{ recipeLoadError() }}
+            </p>
+        } @else if (canEditRecipe()) {
 
         <form #recipeForm="ngForm" id="recipeForm" (ngSubmit)="addOrEditRecipe(recipeForm)">
 
-            <fieldset class="recipe_form_fields" [disabled]="isSubmitting() || createdRecipeId() !== null">
+            <fieldset class="recipe_form_fields" [disabled]="isSubmitting() || savedRecipeId() !== null">
 
             <div class="practical_infos">
 
@@ -142,6 +158,11 @@
                             <option value="medium">Medium</option>
                             <option value="hard">Hard</option>
                         </select>
+                        @if (difficultyWarning()) {
+                            <p role="status">
+                                {{ difficultyWarning() }}
+                            </p>
+                        }
 
                         @if (recipeDifficulty.invalid && (recipeDifficulty.touched || recipeDifficulty.dirty)) {
                             <div class="text-danger" role="alert">
@@ -187,14 +208,33 @@
 
                     @if (imagePreview) {
                         <div class="recipe_image_preview">
-                            <img [src]="imagePreview" alt="Preview of the selected recipe photo">
+                            @if (isEditMode()) {
+                                <p>New recipe image</p>
+                            }
+                            <img [src]="imagePreview"
+                                alt="Preview of the selected recipe photo">
+
                             <p>{{ selectedImage?.name }}</p>
                         </div>
+                    } @else if (isEditMode() && existingImageUrl) {
+                        <div class="recipe_image_preview">
+                            <p>Current recipe image</p>
+                            <img [src]="resolveRecipeImageUrl(existingImageUrl)" [alt]="recipe.nom_recette" (error)="handleRecipeImageError($event)">
+                            <p>
+                                This image will be kept unless you select a new one.
+                            </p>
+                        </div>
+                    } @else if (isEditMode()) {
+                        <p>No image is currently associated with this recipe.</p>
                     }
 
                     @if (selectedImage || imageError || isImageLoading) {
                         <button type="button" class="remove_image_button" (click)="removeImage(recipeImg)">
-                            Remove image
+                            @if (isEditMode()) {
+                                Cancel image selection
+                            } @else {
+                                Remove image
+                            }
                         </button>
                     }
                 </div>
@@ -267,22 +307,17 @@
                         @for (tag of availableTags; track tag) {
                             <ng-template carouselSlide [id]="tag">
 
-                                <button type="button" class="tag" (click)="toggleTag(tag)"
-                                    [class.selected]="recipe.tag.includes(tag)"
-                                    [attr.aria-pressed]="recipe.tag.includes(tag)">
-
+                                <button type="button" class="tag" (click)="toggleTag(tag)" [class.selected]="recipe.tag.includes(tag)" [attr.aria-pressed]="recipe.tag.includes(tag)">
                                     <img src="/assets/img/filtres_tag/tag_pizza.png" alt="">
-
                                     <span>{{ tag }}</span>
-
                                 </button>
-
                             </ng-template>
                         }
                     </owl-carousel-o>
                 </div>
 
                 <p>{{ recipe.tag.length }} selected tag(s)</p>
+                <!-- <p>Selected tags: {{ recipe.tag.join(', ') }}</p> -->
 
             </div>
             </fieldset>
@@ -301,20 +336,29 @@
 
             @if (isSubmitting()) {
                 <p role="status" class="form_loading">
-                    Your recipe is being published. Please wait...
+                    @if (isEditMode()) {
+                        Your recipe is being updated. Please wait...
+                    } @else {
+                        Your recipe is being published. Please wait...
+                    }
                 </p>
             }
             <!-- Validation du formulaire -->
             <div class="publish_recipe">
-
-                @if (createdRecipeId()) {
-                    <button type="button" (click)="goToCreatedRecipe()">
+                @if (savedRecipeId()) {
+                    <button type="button" (click)="goToSavedRecipe()">
                         View your recipe
                     </button>
                 } @else {
                     <button type="submit" [disabled]="isSubmitting() || isImageLoading">
                         @if (isSubmitting()) {
-                            Publishing recipe...
+                            @if (isEditMode()) {
+                                Saving changes...
+                            } @else {
+                                Publishing recipe...
+                            }
+                        } @else if (isEditMode()) {
+                            Save changes
                         } @else {
                             Publish recipe
                         }
@@ -322,5 +366,6 @@
                 }
             </div>
         </form>
+        }
     </section>
 </main>

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environnements/environnement';
-import { RecipeData, CreateRecipeResponse } from '../models/recipe.model';
+import { RecipeData, CreateRecipeResponse, RecipeDetailsData, UpdateRecipeResponse} from '../models/recipe.model';
 
 @Injectable({
   providedIn: 'root',
@@ -45,8 +45,10 @@ export class RecipeService {
   }
 
   // Récupération d'une recette par son ID
-  getRecipeByID(id: any) {
-    return this.httpClient.get(this.recipeUrl + '/' + id);
+  getRecipeByID(id: string) {
+    return this.httpClient.get<RecipeDetailsData>(
+      this.recipeUrl + '/' + id
+    );
   }
 
   // Suppression d'une recette
@@ -55,10 +57,16 @@ export class RecipeService {
   }
 
   // Modification d'une recette
-  updateRecipe(recipeObj: any) {
-    return this.httpClient.put(
-      this.recipeUrl + '/' + recipeObj._id,
-      recipeObj
+  updateRecipe( id: string, recipeData: RecipeData, image: File | null = null ) {
+
+    const formData = this.buildRecipeFormData(
+      recipeData,
+      image
+    );
+
+    return this.httpClient.put<UpdateRecipeResponse>(
+      this.recipeUrl + '/' + id,
+      formData
     );
   }
 

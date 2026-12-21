@@ -16,6 +16,7 @@ export const routes: Routes = [
   { path: 'Account', component: Account, canActivate: [authGuard] },
   { path: 'RecipeDetails/:id', component: RecipeDetails },
   { path: 'createRecipe', component: CreateRecipe, canActivate: [authGuard] },
+  { path: 'editRecipe/:id', component: CreateRecipe, canActivate: [authGuard] },
   { path: 'contact', component: Contact },
 
 ];
