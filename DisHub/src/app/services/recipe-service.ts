@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environnements/environnement';
+import { RecipeData, CreateRecipeResponse } from '../models/recipe.model';
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +13,21 @@ export class RecipeService {
 
   // Injection de HttpClient
   private httpClient = inject(HttpClient);
+  
+  // Construction des données multipart de la recette
+  private buildRecipeFormData( recipeData: RecipeData, image: File | null = null ): FormData {
+
+    const formData = new FormData();
+
+    // Conversion des données de la recette en JSON
+    formData.append('recipe', JSON.stringify(recipeData));
+
+    // Ajout facultatif de l'image
+    if (image) {
+      formData.append('image', image);
+    }
+    return formData;
+  }
 
   // Récupération de toutes les recettes
   getAllRecipe() {
@@ -19,8 +35,13 @@ export class RecipeService {
   }
 
   // Création d'une recette
-  AddRecipe(recipeObj: any) {
-    return this.httpClient.post(this.recipeUrl, recipeObj);
+  AddRecipe( recipeData: RecipeData, image: File | null = null ) {
+    const formData = this.buildRecipeFormData( recipeData, image );
+
+    return this.httpClient.post<CreateRecipeResponse>(
+      this.recipeUrl,
+      formData
+    );
   }
 
   // Récupération d'une recette par son ID

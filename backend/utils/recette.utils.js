@@ -1,8 +1,7 @@
 export const validateRecetteData = (data) => {
-    
+
     const {
         nom_recette,
-        imgUrl,
         time,
         Kcal,
         difficulty,
@@ -23,15 +22,13 @@ export const validateRecetteData = (data) => {
         throw error;
     }
 
-    // Validation de l'image
-    if (
-        imgUrl !== undefined &&
-        (
-            typeof imgUrl !== "string" ||
-            imgUrl.trim().length > 2048
-        )
-    ) {
-        const error = new Error("L'image de la recette est invalide !");
+    // Le chemin de l'image est géré uniquement par le serveur
+    if (data?.imgUrl !== undefined) {
+
+        const error = new Error(
+            "Le chemin de l'image ne peut pas être défini manuellement !"
+        );
+
         error.statusCode = 400;
         throw error;
     }
@@ -130,7 +127,6 @@ export const validateRecetteData = (data) => {
     // Retourner uniquement les données autorisées
     return {
         nom_recette: nom_recette.trim(),
-        imgUrl: imgUrl?.trim(),
         time,
         Kcal,
         difficulty: difficulty.map(value => value.trim()),

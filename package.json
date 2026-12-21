@@ -16,7 +16,9 @@
     "jquery": "^4.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.1",
-    "owl.carousel": "^2.3.4"
+    "multer": "^2.5.0",
+    "owl.carousel": "^2.3.4",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "nodemon": "3.1.11"

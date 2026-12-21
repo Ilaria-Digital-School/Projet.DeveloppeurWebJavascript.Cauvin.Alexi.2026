@@ -2,216 +2,325 @@
 
     <section id="create_recipe" class="create_recipe">
 
-        <h1>Shared <span>your</span> Recipe</h1>
+        <h1>Share <span>your</span> Recipe</h1>
 
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas ac aliquet nibh. Nunc nunc nunc, sagittis
-            ac mattis at, tincidunt id metus.</p>
+        <p>
+            Share your favourite recipes with the DisHub community. Add your ingredients, instructions and a photo of your dish.
+        </p>
 
         <form #recipeForm="ngForm" id="recipeForm" (ngSubmit)="addOrEditRecipe(recipeForm)">
 
+            <fieldset class="recipe_form_fields" [disabled]="isSubmitting() || createdRecipeId() !== null">
+
             <div class="practical_infos">
-                <h2 class="title_section_form">Pratical Informations </h2>
 
+                <h2 class="title_section_form">
+                    Practical Information
+                </h2>
+
+                <!-- Nom de la recette -->
                 <div class="wrapper_infos">
+
                     <div class="infos_input _name">
-                        <label for="name">Name of the recipe</label>
-                        <input type="text" name="name" id="recipeName" [(ngModel)]="recipe.name" placeholder="Name ..."
-                            #recipeName="ngModel" required>
-                        @if (recipeName.invalid && (recipeName.touched) || (recipeName.dirty)) {
-                            @if(recipeName.errors?.['required']){
-                            <div class="text-danger">
-                                <p>Ce champs est obligatoire</p>
+
+                        <label for="recipeName">
+                            Name of the recipe
+                        </label>
+
+                        <input type="text" name="nom_recette" id="recipeName" [(ngModel)]="recipe.nom_recette" placeholder="Name ..." #recipeName="ngModel" required minlength="2" maxlength="100">
+
+                        @if (recipeName.invalid && (recipeName.touched || recipeName.dirty)) {
+
+                            <div class="text-danger" role="alert">
+                                @if (recipeName.errors?.['required']) {
+                                    <p>This field is required.</p>
+                                }
+
+                                @if (recipeName.errors?.['minlength']) {
+                                    <p>Enter at least 2 characters.</p>
+                                }
+
+                                @if (recipeName.errors?.['maxlength']) {
+                                    <p>Maximum 100 characters.</p>
+                                }
                             </div>
-                            }
                         }
                     </div>
                 </div>
 
+                <!-- Temps de préparation -->
                 <div class="wrapper_infos _time">
+
                     <div class="infos_icon">
-                        <img src="/assets/img/icon_create_recipe/icon_time.png" alt="Time for preparation">
+                        <img src="/assets/img/icon_create_recipe/icon_time.png" alt="">
                     </div>
+
                     <div class="infos_input">
-                        <label for="time">Time of prepartion</label>
-                        <input type="number" name="time" id="recipeTime" [(ngModel)]="recipe.time" placeholder="Time ..."
-                            #recipeTime="ngModel" required>
-                        @if (recipeTime.invalid && (recipeTime.touched) || (recipeTime.dirty)) {
-                            @if(recipeTime.errors?.['required']){
-                            <div class="text-danger">
-                                <p>Ce champs est obligatoire</p>
+
+                        <label for="recipeTime">
+                            Preparation time (minutes)
+                        </label>
+
+                        <input type="number" name="time" id="recipeTime" [(ngModel)]="recipe.time" placeholder="Time ..." #recipeTime="ngModel" required min="1" max="1440" step="1">
+
+                        @if (recipeTime.invalid && (recipeTime.touched || recipeTime.dirty)) {
+                            <div class="text-danger" role="alert">
+                                <p>Enter a time between 1 and 1440 minutes.</p>
                             </div>
-                            }
                         }
                     </div>
                 </div>
 
+                <!-- Nombre de personnes -->
                 <div class="wrapper_infos _people">
+
                     <div class="infos_icon">
-                        <img src="/assets/img/icon_create_recipe/icon_people.png" alt="Number of people">
+                        <img src="/assets/img/icon_create_recipe/icon_people.png" alt="">
                     </div>
+
                     <div class="infos_input">
-                        <label for="people">Number of people</label>
-                        <input type="number" name="people" id="recipePeople" [(ngModel)]="recipe.people"
-                            placeholder="Number of people ..." #recipePeople="ngModel" required>
-                        @if (recipePeople.invalid && (recipePeople.touched) || (recipePeople.dirty)) {
-                            @if(recipePeople.errors?.['required']){
-                            <div class="text-danger">
-                                <p>Ce champs est obligatoire</p>
+
+                        <label for="recipePeople">
+                            Number of people
+                        </label>
+
+                        <input type="number" name="people" id="recipePeople" [(ngModel)]="recipe.people" placeholder="Number of people ..." #recipePeople="ngModel" required min="1" max="100"
+                            step="1">
+
+                        @if (recipePeople.invalid && (recipePeople.touched || recipePeople.dirty)) {
+                            <div class="text-danger" role="alert">
+                                <p>Enter a number between 1 and 100.</p>
                             </div>
-                            }
                         }
                     </div>
+
                 </div>
 
+                <!-- Calories -->
                 <div class="wrapper_infos _kcal">
+
                     <div class="infos_icon">
-                        <img src="/assets/img/icon_create_recipe/icon_kcal.png" alt="Kcal of the recipe">
+                        <img src="/assets/img/icon_create_recipe/icon_kcal.png" alt="">
                     </div>
+
                     <div class="infos_input">
-                        <label for="kcal">Number of kcal</label>
-                        <input type="number" name="kcal" id="recipeKcal" [(ngModel)]="recipe.kcal"
-                            placeholder="Number of Kcal ..." #recipeKcal="ngModel" required>
-                        @if (recipeKcal.invalid && (recipeKcal.touched) || (recipeKcal.dirty)) {
-                            @if(recipeKcal.errors?.['required']){
-                            <div class="text-danger">
-                                <p>Ce champs est obligatoire</p>
+
+                        <label for="recipeKcal">
+                            Number of kcal
+                        </label>
+
+                        <input type="number" name="Kcal" id="recipeKcal" [(ngModel)]="recipe.Kcal" placeholder="Number of kcal ..." #recipeKcal="ngModel" required min="0" max="20000"
+                            step="any">
+
+                        @if (recipeKcal.invalid && (recipeKcal.touched || recipeKcal.dirty)) {
+                            <div class="text-danger" role="alert">
+                                <p>Enter a value between 0 and 20000.</p>
                             </div>
-                            }
                         }
                     </div>
                 </div>
 
+                <!-- Difficulté -->
                 <div class="wrapper_infos _difficulties">
+
                     <div class="infos_icon">
-                        <img src="/assets/img/icon_create_recipe/iocn_difficulties.png"
-                            alt="Difficulties of the recipe">
+                        <img src="/assets/img/icon_create_recipe/iocn_difficulties.png" alt="">
                     </div>
+
                     <div class="infos_input">
-                        <label for="difficulty">Difficulty</label>
-                        <select name="difficulty" id="recipeDifficulty" [(ngModel)]="recipe.difficulty"
-                            #recipeDifficulty="ngModel" placeholder="Difficulty" required>
-                            <option value="" disabled selected>Select your option</option>
+
+                        <label for="recipeDifficulty">
+                            Difficulty
+                        </label>
+
+                        <select name="difficulty" id="recipeDifficulty" [(ngModel)]="recipe.difficulty" #recipeDifficulty="ngModel" required>
+                            <option value="" disabled>
+                                Select your option
+                            </option>
+
                             <option value="easy">Easy</option>
                             <option value="medium">Medium</option>
                             <option value="hard">Hard</option>
                         </select>
-                        @if (recipeDifficulty.invalid && (recipeDifficulty.touched) || (recipeDifficulty.dirty)) {
-                            @if(recipeDifficulty.errors?.['required']){
-                            <div class="text-danger">
-                                <p>Ce champs est obligatoire</p>
+
+                        @if (recipeDifficulty.invalid && (recipeDifficulty.touched || recipeDifficulty.dirty)) {
+                            <div class="text-danger" role="alert">
+                                <p>Please select a difficulty.</p>
                             </div>
-                            }
                         }
                     </div>
                 </div>
             </div>
 
+            <!-- Image de la recette -->
             <div class="recipe_image">
-                <h2 class="title_section_form">Import your photo</h2>
+
+                <h2 class="title_section_form">
+                    Import your photo
+                </h2>
 
                 <div class="input_image">
-                    <label for="img">Upload your photo</label>
-                    <input type="file" name="img" id="recipeImg" [(ngModel)]="recipe.img" accept="image/png, image/jpeg"
-                        #recipeImg="ngModel" required>
-                    @if (recipeImg.invalid && (recipeImg.touched) || (recipeImg.dirty)) {
-                        @if(recipeImg.errors?.['required']){
-                        <div class="text-danger">
-                            <p>Ce champs est obligatoire</p>
+
+                    <label for="recipeImg">
+                        Upload your photo (optional)
+                    </label>
+
+                    <input type="file" name="image" id="recipeImg" #recipeImg accept="image/jpeg,image/png,image/webp" aria-describedby="imageHelp" (change)="onImageSelected($event)">
+
+                    <p id="imageHelp">
+                        JPEG, PNG or WebP.
+                        Maximum 5 MiB.
+                        Minimum 1200 × 600 pixels.
+                    </p>
+
+                    @if (isImageLoading) {
+                        <p role="status">
+                            Checking your image...
+                        </p>
+                    }
+
+                    @if (imageError) {
+                        <p class="text-danger" role="alert">
+                            {{ imageError }}
+                        </p>
+                    }
+
+                    @if (imagePreview) {
+                        <div class="recipe_image_preview">
+                            <img [src]="imagePreview" alt="Preview of the selected recipe photo">
+                            <p>{{ selectedImage?.name }}</p>
                         </div>
-                        }
+                    }
+
+                    @if (selectedImage || imageError || isImageLoading) {
+                        <button type="button" class="remove_image_button" (click)="removeImage(recipeImg)">
+                            Remove image
+                        </button>
                     }
                 </div>
             </div>
 
+            <!-- Ingrédients -->
             <div class="recipe_ingredient">
 
-                <h2 class="title_section_form">Ingredients</h2>
+                <h2 class="title_section_form">
+                    Ingredients
+                </h2>
 
                 <div class="input_ingredient">
-                    <input type="text" name="ingredient" [(ngModel)]="newIngredient" placeholder="Ingredient">
+
+                    <input type="text" name="ingredient" id="newIngredient" [(ngModel)]="newIngredient" [ngModelOptions]="{standalone: true}" placeholder="Ingredient" aria-label="New ingredient" maxlength="200" (keydown.enter)="$event.preventDefault(); addIngredient()">
+
                     <button type="button" (click)="addIngredient()">
                         Add
                     </button>
+
                 </div>
+
+                @if (ingredientError) {
+                    <p class="text-danger" role="alert">
+                        {{ ingredientError }}
+                    </p>
+                }
+
+                <!-- <p>{{ recipe.ingredients.length }} / 100 ingredients</p> -->
 
                 @for (ingredient of recipe.ingredients; track $index) {
                     <div class="ingredient_added">
+
                         <p>{{ ingredient }}</p>
-                        <button type="button" (click)="removeIngredient($index)">
+
+                        <button type="button" (click)="removeIngredient($index)" [attr.aria-label]="'Remove ' + ingredient">
                             Remove
                         </button>
                     </div>
                 }
             </div>
 
+            <!-- Instructions -->
             <div class="recipe_instruction">
-                <h2 class="title_section_form">Instructions</h2>
-                <textarea name="instruction" id="recipeInstruction" [(ngModel)]="recipe.instructions"
-                    placeholder="Instructions ..." #recipeInstruction="ngModel" aria-label="instructions for the recipe"
-                    required></textarea>
-                @if (recipeInstruction.invalid && (recipeInstruction.touched) || (recipeInstruction.dirty)) {
-                    @if(recipeInstruction.errors?.['required']){
-                    <div class="text-danger">
-                        <p>Ce champs est obligatoire</p>
+
+                <h2 class="title_section_form">
+                    Instructions
+                </h2>
+
+                <textarea name="instructions" id="recipeInstruction" [(ngModel)]="recipe.instructions" placeholder="Instructions ..." #recipeInstruction="ngModel" aria-label="Instructions for the recipe" required maxlength="20000"></textarea>
+
+                @if (recipeInstruction.invalid && (recipeInstruction.touched || recipeInstruction.dirty)) {
+                    <div class="text-danger" role="alert">
+                        <p>Please enter valid instructions.</p>
                     </div>
-                    }
                 }
             </div>
 
+            <!-- Tags -->
             <div class="add_tag_recipe">
 
-                <h2 class="title_section_form">Click to add the tag</h2>
+                <h2 class="title_section_form">
+                    Select your tags
+                </h2>
+
+                <p style="text-align:left;">Select at least one tag.</p>
 
                 <div class="add_tag_recipe_wrapper">
-
                     <owl-carousel-o [options]="tagCarouselOptions">
+                        @for (tag of availableTags; track tag) {
+                            <ng-template carouselSlide [id]="tag">
 
-                        <ng-template carouselSlide>
-                            <div class="tag" (click)="toggleTag('Pizzas')" [class.selected]="recipe.tag.includes('Pizzas')">
-                                <img src="/assets/img/filtres_tag/tag_pizza.png" alt="image tag">
-                                <h3>Pizzas</h3>
-                            </div>
-                        </ng-template>
+                                <button type="button" class="tag" (click)="toggleTag(tag)"
+                                    [class.selected]="recipe.tag.includes(tag)"
+                                    [attr.aria-pressed]="recipe.tag.includes(tag)">
 
-                        <ng-template carouselSlide>
-                            <div class="tag" (click)="toggleTag('Burger')" [class.selected]="recipe.tag.includes('Burger')">
-                                <img src="/assets/img/filtres_tag/tag_pizza.png" alt="image tag">
-                                <h3>Burger</h3>
-                            </div>
-                        </ng-template>
+                                    <img src="/assets/img/filtres_tag/tag_pizza.png" alt="">
 
-                        <ng-template carouselSlide>
-                            <div class="tag" (click)="toggleTag('Pâtes')" [class.selected]="recipe.tag.includes('Pâtes')">
-                                <img src="/assets/img/filtres_tag/tag_pizza.png" alt="image tag">
-                                <h3>Pâtes</h3>
-                            </div>
-                        </ng-template>
+                                    <span>{{ tag }}</span>
 
-                        <ng-template carouselSlide>
-                            <div class="tag" (click)="toggleTag('Légumes')" [class.selected]="recipe.tag.includes('Légumes')">
-                                <img src="/assets/img/filtres_tag/tag_pizza.png" alt="image tag">
-                                <h3>Légumes</h3>
-                            </div>
-                        </ng-template>
+                                </button>
 
-                        <ng-template carouselSlide>
-                            <div class="tag" (click)="toggleTag('Viandes')" [class.selected]="recipe.tag.includes('Viandes')">
-                                <img src="/assets/img/filtres_tag/tag_pizza.png" alt="image tag">
-                                <h3>Viandes</h3>
-                            </div>
-                        </ng-template>
-
+                            </ng-template>
+                        }
                     </owl-carousel-o>
-
                 </div>
 
-            </div>
+                <p>{{ recipe.tag.length }} selected tag(s)</p>
 
+            </div>
+            </fieldset>
+            <!-- Messages du formulaire -->
+            @if (errorMessage) {
+                <p class="form_error" role="alert">
+                    {{ errorMessage }}
+                </p>
+            }
+
+            @if (successMessage) {
+                <p class="form_success" role="status">
+                    {{ successMessage }}
+                </p>
+            }
+
+            @if (isSubmitting()) {
+                <p role="status" class="form_loading">
+                    Your recipe is being published. Please wait...
+                </p>
+            }
+            <!-- Validation du formulaire -->
             <div class="publish_recipe">
-                <button type="submit">{{isEditMode? 'Modifier' : 'Ajouter'}}</button>
+
+                @if (createdRecipeId()) {
+                    <button type="button" (click)="goToCreatedRecipe()">
+                        View your recipe
+                    </button>
+                } @else {
+                    <button type="submit" [disabled]="isSubmitting() || isImageLoading">
+                        @if (isSubmitting()) {
+                            Publishing recipe...
+                        } @else {
+                            Publish recipe
+                        }
+                    </button>
+                }
             </div>
         </form>
-
     </section>
-
 </main>

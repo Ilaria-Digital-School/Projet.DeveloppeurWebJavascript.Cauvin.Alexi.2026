@@ -6,6 +6,7 @@ import Recette from "../models/recette.model.js";
 import Rating from "../models/rating.model.js";
 import Favorite from "../models/favorite.model.js";
 import { resolveReports } from "../utils/report.utils.js";
+import { cleanupRecipeImage } from "../utils/image.utils.js";
 
 
 export const getAllUsers = async (req, res, next) => {
@@ -397,6 +398,9 @@ export const moderateRecette = async (req, res, next) => {
             error.statusCode = 404;
             throw error;
         }
+
+        // Nettoyage de l'image associée à la recette supprimée
+        await cleanupRecipeImage(deletedRecette.imgUrl);
 
         // Suppression en cascade des commentaires
         const deletedComments = await Comment.deleteMany({

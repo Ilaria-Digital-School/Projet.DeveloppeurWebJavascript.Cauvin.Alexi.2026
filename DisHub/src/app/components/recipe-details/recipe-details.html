@@ -1,9 +1,19 @@
 <main>
 
+    @if (isLoading()) {
+
+        <p role="status">Loading recipe...</p>
+
+    } @else if (errorMessage()) {
+
+        <p role="alert">{{ errorMessage() }}</p>
+
+    } @else if (recipe(); as currentRecipe) {
+
     <section id="the_recipe" class="the_recipe">
 
         <div class="img_the_recipe">
-            <img [src]="recipe.img" alt="image of the recipe">
+            <img [src]="resolveRecipeImageUrl(currentRecipe.imgUrl)" [alt]="currentRecipe.nom_recette" (error)="handleRecipeImageError($event)">
         </div>
 
         <div class="card_the_recipe">
@@ -21,13 +31,26 @@
             </div>
 
             <div class="intro_the_recipe">
-                <h1 class="title_the_recipe">{{recipe.name}}</h1>
-                <p>By Patrick Patric</p>
-                <div class="rate_the_recipe" aria-label="rating button">
-                    <i class="fa-solid fa-star"></i>
-                    <i class="fa-solid fa-star"></i>
-                    <i class="fa-solid fa-star"></i>
-                    <i class="fa-solid fa-star"></i>
+
+                <h1 class="title_the_recipe">
+                    {{ currentRecipe.nom_recette }}
+                </h1>
+
+                <p>
+                    By {{ currentRecipe.userId?.userName || 'Unknown author' }}
+                </p>
+
+                <div class="rate_the_recipe">
+                    @if (currentRecipe.averageRating != null) {
+                        <i class="fa-solid fa-star" aria-hidden="true">
+                        </i>
+                        <span>
+                            {{ currentRecipe.averageRating.toFixed(1) }}/5
+                            ({{ currentRecipe.totalRatings }})
+                        </span>
+                    } @else {
+                        <span>No ratings yet.</span>
+                    }
                 </div>
             </div>
 
@@ -36,26 +59,26 @@
                     <div class="card_infos_the_recipe">
                         <img src="/assets/img/icon_create_recipe/icon_time.png" alt="icon time of the recipe">
                     </div>
-                    <p>{{recipe.time}}mn</p>
+                    <p>{{ currentRecipe.time }} min</p>
                 </div>
                 <div class="users_the_recipe item_infos_the_recipe">
                     <div class="card_infos_the_recipe ">
                         <img src="/assets/img/icon_create_recipe/icon_people.png" alt="icon number of users of the recipe">
                     </div>
-                    <p>{{recipe.people}} peoples</p>
+                    <p>{{ currentRecipe.people }} people</p>
                 </div>
                 <div class="kcal_the_recipe item_infos_the_recipe">
                     <div class="card_infos_the_recipe">
                         <img src="/assets/img/icon_create_recipe/icon_kcal.png" alt="icon number of kcal of the recipe">
                     </div>
-                    <p>{{recipe.kcal}}Kcal</p>
+                    <p>{{ currentRecipe.Kcal }} kcal</p>
                 </div>
                 <div class="diff_the_recipe item_infos_the_recipe">
                     <div class="card_infos_the_recipe">
                         <img src="/assets/img/icon_create_recipe/iocn_difficulties.png"
                             alt="icon Difficulties of the recipe">
                     </div>
-                    <p>{{recipe.difficulty}}</p>
+                    <p>{{ currentRecipe.difficulty.join(', ') }}</p>
                 </div>
             </div>
 
@@ -69,7 +92,7 @@
 
                 <div class="list_ingredient_the_recipe">
                     <ul>
-                        @for (ingredient of recipe.ingredients; track $index) {
+                        @for (ingredient of currentRecipe.ingredients; track $index) {
                             <li class="item_list_ingredient">
                                 {{ ingredient }}
                             </li>
@@ -86,10 +109,17 @@
                     <h2>Instructions</h2>
                 </div>
                 <div class="text_instruction_the_recipe">
-                    <p>
-                        {{recipe.instructions}}
-                    </p>
+                    <p>{{ currentRecipe.instructions }}</p>
                 </div>
+            </div>
+
+            <div class="tags_the_recipe">
+                <h2>Tags</h2>
+                <ul>
+                    @for (tag of currentRecipe.tag; track $index) {
+                        <li>{{ tag }}</li>
+                    }
+                </ul>
             </div>
 
             <div class="wrapper_rating_the_recipe">
@@ -158,25 +188,21 @@
         </div>
 
         <div class="wrapper_more_recipes">
-
-            <owl-carousel-o [options]="recipeCarouselOptions">
-
-                @for (recipeItem of recipes; track recipeItem._id) {
-
-                    <ng-template carouselSlide>
-
-                        <app-recipe-card
-                            [recipeInput]="recipeItem">
-                        </app-recipe-card>
-
-                    </ng-template>
-
-                }
-
-            </owl-carousel-o>
-
+            @if (moreRecipesError()) {
+                <p role="alert">{{ moreRecipesError() }}</p>
+            } @else if (otherRecipes().length > 0) {
+                <owl-carousel-o [options]="recipeCarouselOptions">
+                    @for (recipeItem of otherRecipes(); track recipeItem._id) {
+                        <ng-template carouselSlide [id]="recipeItem._id" [width]="325">
+                            <app-recipe-card [recipeInput]="recipeItem"></app-recipe-card>
+                        </ng-template>
+                    }
+                </owl-carousel-o>
+            }
         </div>
 
     </section>
+
+    }
 
 </main>

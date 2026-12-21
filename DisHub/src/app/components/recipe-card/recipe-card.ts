@@ -1,5 +1,6 @@
 import { Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { resolveRecipeImageUrl, handleRecipeImageError } from '../../utils/recipe-image.utils';
 
 
 @Component({
@@ -11,5 +12,9 @@ import { RouterLink } from '@angular/router';
 export class RecipeCard {
 
   @Input() recipeInput:any;
+
+  // Fonction de résolution des images
+  resolveRecipeImageUrl = resolveRecipeImageUrl;
+  handleRecipeImageError = handleRecipeImageError;
 
 }

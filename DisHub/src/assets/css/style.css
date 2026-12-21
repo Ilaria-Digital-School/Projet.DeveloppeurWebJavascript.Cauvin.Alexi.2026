@@ -475,6 +475,7 @@ search form button{
     display: flex;
     flex-direction: column;
     align-items: center;
+    margin-bottom: 25px;
     padding-bottom: 20px;
     border-radius: 25px;
     width: 325px;
@@ -1313,11 +1314,17 @@ footer{
 }
 
 .wrapper_more_recipes{
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 30px;
+    display: block;
+    width: 100%;
+    min-width: 0;
     margin-top: 25px;
+    margin-bottom: 25px;
+}
+
+.wrapper_more_recipes owl-carousel-o{
+    display: block;
+    width: 100%;
+    min-width: 0;
 }
 
 /**** ****/

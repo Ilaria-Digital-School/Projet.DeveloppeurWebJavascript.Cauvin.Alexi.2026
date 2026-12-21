@@ -1,8 +1,12 @@
-import { Component, inject} from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { switchMap, catchError, EMPTY } from 'rxjs';
 import { RecipeService } from '../../services/recipe-service';
 import { RecipeCard } from '../recipe-card/recipe-card';
+import { resolveRecipeImageUrl, handleRecipeImageError } from '../../utils/recipe-image.utils';
+
 
 @Component({
   selector: 'app-recipe-details',
@@ -10,71 +14,102 @@ import { RecipeCard } from '../recipe-card/recipe-card';
   templateUrl: './recipe-details.html',
   styleUrl: './recipe-details.css',
 })
+
 export class RecipeDetails {
 
-   recipeCarouselOptions: OwlOptions = {
+  // Fonction de résolution des images
+  resolveRecipeImageUrl = resolveRecipeImageUrl;
+  handleRecipeImageError = handleRecipeImageError;
+
+  recipeCarouselOptions: OwlOptions = {
     loop: false,
-    margin: 20,
+    autoWidth: true,
+    margin: 25,
     mouseDrag: true,
     touchDrag: true,
     pullDrag: true,
     dots: false,
-    navSpeed: 700,
-
-    responsive: {
-      0: {
-        items: 1
-      },
-      600: {
-        items: 2
-      },
-      1000: {
-        items: 3
-      }
-    }
+    navSpeed: 700
   };
 
   private activatedRoute = inject(ActivatedRoute);
   private recipeService = inject(RecipeService);
 
-  recipeID: any;
+  recipeID = signal<string | null>(null);
+  recipe = signal<any>(null);
+  recipes = signal<any[]>([]);
+  isLoading = signal(true);
+  errorMessage = signal('');
+  moreRecipesError = signal('');
 
-  recipe: any = {
-    ingredients: [],
-    tag: []
-  };
+  // Exclusion de la recette actuellement consultée
+  otherRecipes = computed(() => {
 
-  recipes: any[] = [];
+    return this.recipes().filter(
+      recipeItem => recipeItem._id !== this.recipeID()
+    );
 
-  ngOnInit() {
+  });
 
-    this.recipeID = this.activatedRoute.snapshot.paramMap.get('id');
+  constructor() {
 
-    this.recipeService.getRecipeByID(this.recipeID).subscribe({
-      next: (res: any) => {
-        this.recipe = res;
-        console.log(res);
-      },
-      error: (err) => {
-        console.log(err);
-        alert("Erreur lors de la récupération des recettes");
-      }
-    });
+    // Récupération de la recette consultée
+    this.activatedRoute.paramMap.pipe(
 
-    this.recipeService.getAllRecipe().subscribe({
-      next: (res: any) => {
-        this.recipes = res.filter(
-          (recipeItem: any) => recipeItem._id !== this.recipeID
+      switchMap(params => {
+
+        const id = params.get('id');
+
+        this.recipeID.set(id);
+        this.recipe.set(null);
+        this.errorMessage.set('');
+        this.isLoading.set(true);
+
+        if (!id) {
+          this.errorMessage.set('Recipe not found.');
+          this.isLoading.set(false);
+
+          return EMPTY;
+        }
+
+        return this.recipeService.getRecipeByID(id).pipe(
+          catchError(err => {
+            if (err.status === 404) {
+              this.errorMessage.set('Recipe not found.');
+            } else if (err.status === 400) {
+              this.errorMessage.set('Invalid recipe ID.');
+            } else {
+              this.errorMessage.set(
+                'Unable to load this recipe.'
+              );
+            }
+            this.isLoading.set(false);
+            return EMPTY;
+          })
         );
-        console.log(res);
-      },
-      error: (err) => {
-        console.log(err);
-        alert("Erreur lors de la récupération des recettes");
+      }),
+
+      takeUntilDestroyed()
+
+    ).subscribe({
+      next: (res) => {
+        this.recipe.set(res);
+        this.isLoading.set(false);
       }
     });
 
+    // Récupération des autres recettes
+    this.recipeService.getAllRecipe().pipe(
+      takeUntilDestroyed()
+    ).subscribe({
+      next: (res) => {
+        this.recipes.set(res);
+      },
+      error: () => {
+        this.moreRecipesError.set(
+          'Unable to load other recipes.'
+        );
+      }
+    });
   }
-
-
 }

@@ -9,6 +9,7 @@ import ratingRoutes from "./routes/rating.routes.js";
 import favorisRoutes from "./routes/favorite.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import reportRoutes from "./routes/report.routes.js";
+import { recipeUploadDir } from "./utils/image.utils.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -24,6 +25,18 @@ app.use(cors({
 app.use(express.json({
     limit: "100kb"
 }));
+
+// Distribution des images des recettes
+app.use(
+    "/uploads/recettes",
+    helmet.crossOriginResourcePolicy({
+        policy: "cross-origin"
+    }),
+    express.static(recipeUploadDir, {
+        index: false,
+        dotfiles: "deny"
+    })
+);
 
 
 // Test Serveur

@@ -1,8 +1,7 @@
 <a [routerLink]="['/RecipeDetails', recipeInput._id]" class="card_recette">
 
     <div class="card_img">
-        <img [src]="recipeInput.imgUrl"
-             [alt]="recipeInput.nom_recette">
+        <img [src]="resolveRecipeImageUrl(recipeInput.imgUrl)" [alt]="recipeInput.nom_recette" (error)="handleRecipeImageError($event)">
     </div>
 
     <div class="card_favori" aria-label="favori button">

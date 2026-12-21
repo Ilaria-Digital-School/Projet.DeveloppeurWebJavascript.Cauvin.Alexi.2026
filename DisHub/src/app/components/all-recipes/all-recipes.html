@@ -6,8 +6,7 @@
 
         <div class="recettes_titre allrecipe_titre">
             <h2>Recipes</h2>
-            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas ac aliquet nibh. Nunc nunc nunc,
-                sagittis ac mattis at, tincidunt id metus. </p>
+            <p>Discover delicious recipes shared by our community and find inspiration for your next meal.</p>
         </div>
 
         <!-- filtres-->
@@ -69,11 +68,23 @@
         <!-- Cards recettes -->
 
         <div class="wrapper_recipe">
+            @if (isLoading()) {
 
-            @for (recipe of recipes; track recipe._id; let i = $index){
-                <app-recipe-card [recipeInput]="recipe"></app-recipe-card>
+                <p role="status">Loading recipes...</p>
+
+            } @else if (errorMessage()) {
+
+                <p role="alert">{{ errorMessage() }}</p>
+
+            } @else {
+            <div class="wrapper_recipe">
+                @for (recipe of recipes(); track recipe._id) {
+                    <app-recipe-card [recipeInput]="recipe"></app-recipe-card>
+                } @empty {
+                    <p>No recipes available yet.</p>
+                }
+            </div>
             }
-
         </div>
 
         <!-- Pagination -->
@@ -81,7 +92,7 @@
         <!-- Bouton all recette -->
 
         <div class="btn_creer_recette">
-            <a href="/pages/create_recipe.html">Add your recipe</a>
+            <a routerLink="/createRecipe">Add your recipe</a>
         </div>
 
     </section>
