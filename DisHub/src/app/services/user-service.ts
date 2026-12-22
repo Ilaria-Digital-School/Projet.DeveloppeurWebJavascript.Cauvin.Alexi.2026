@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environnements/environnement';
+import { UserProfile, UpdateProfileData, UpdateProfileResponse, UpdatePasswordData, UpdatePasswordResponse} from '../models/user.model';
+import { RecipeDetailsData } from '../models/recipe.model';
 
 @Injectable({
   providedIn: 'root',
@@ -38,21 +40,23 @@ export class UserService {
   }
 
   // Récupération de mon profil
-  getMyProfil() {
-    return this.httpClient.get(this.userURL + '/me');
+  getMyProfil(): Observable<UserProfile> {
+    return this.httpClient.get<UserProfile>(
+      this.userURL + '/me'
+    );
   }
 
   // Modification de mon profil
-  updateUser(userObj: any) {
-    return this.httpClient.put(
+  updateUser(userObj: UpdateProfileData): Observable<UpdateProfileResponse> {
+    return this.httpClient.put<UpdateProfileResponse>(
       this.userURL + '/me',
       userObj
     );
   }
 
   // Modification de mon mot de passe
-  updatePassword(passwordData: any) {
-    return this.httpClient.put(
+  updatePassword(passwordData: UpdatePasswordData): Observable<UpdatePasswordResponse> {
+    return this.httpClient.put<UpdatePasswordResponse>(
       this.userURL + '/me/pwd',
       passwordData
     );
@@ -64,8 +68,10 @@ export class UserService {
   }
 
   // Récupération de mes recettes
-  getMyRecipes() {
-    return this.httpClient.get(this.userURL + '/me/recipes');
+  getMyRecipes(): Observable<RecipeDetailsData[]> {
+    return this.httpClient.get<RecipeDetailsData[]>(
+      this.userURL + '/me/recipes'
+    );
   }
 
 }

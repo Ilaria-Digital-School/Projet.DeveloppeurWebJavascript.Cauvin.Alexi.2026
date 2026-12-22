@@ -2,6 +2,7 @@ import { Router } from '@angular/router';
 import { Injectable, inject, signal, afterNextRender, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { UserService } from './user-service';
+import { UserProfile } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root',
@@ -49,6 +50,23 @@ export class AuthService {
   // Récupération de l'utilisateur connecté
   getConnectedUser() {
     return this.connectedUser();
+  }
+
+  // Actualisation des informations de l'utilisateur connecté
+  updateConnectedUser(user: UserProfile): void {
+
+    const currentUser = this.connectedUser();
+
+    // Vérification de l'utilisateur actuellement connecté
+    if (!currentUser || currentUser._id !== user._id) {
+      return;
+    }
+
+    // Actualisation des informations utilisateur
+    this.connectedUser.set({
+      ...currentUser,
+      ...user
+    });
   }
 
   // Vérification du rôle

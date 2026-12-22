@@ -109,8 +109,8 @@ export class RecipeService {
   }
 
   // Suppression d'une recette
-  deleteRecipeByID(id: any) {
-    return this.httpClient.delete(this.recipeUrl + '/' + id);
+  deleteRecipeByID(id: string) {
+    return this.httpClient.delete<unknown>(this.recipeUrl + '/' + id);
   }
 
   // Modification d'une recette

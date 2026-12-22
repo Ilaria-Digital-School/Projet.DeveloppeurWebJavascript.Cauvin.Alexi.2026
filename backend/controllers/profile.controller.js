@@ -7,7 +7,7 @@ import { addRatingsToRecettes } from "../utils/rating.utils.js";
 export const getMyProfil = async (req, res, next) => {
     try {
         
-        const user = await User.findById(req.userId);
+        const user = await User.findById(req.userId).select("_id userName email imgUrl userRole createdAt");
 
         if(!user){
             const error = new Error("Utilisateur introuvable !");
@@ -80,7 +80,7 @@ export const updateMyProfil = async (req, res, next) => {
                 new: true,
                 runValidators: true
             }
-        );
+        ).select("_id userName email imgUrl userRole createdAt");
 
         if (!user) {
             const error = new Error("Utilisateur introuvable !");
@@ -112,13 +112,14 @@ export const updateMyProfil = async (req, res, next) => {
 export const getUserProfile = async (req, res, next) => {
     try {
 
-        const user = await User.findById(req.params.id).select("userName imgUrl createdAt");
-
+        // Validation de l'identifiant
         if (!mongoose.isObjectIdOrHexString(req.params.id)) {
             const error = new Error("Identifiant utilisateur invalide !");
             error.statusCode = 400;
             throw error;
         }
+
+        const user = await User.findById(req.params.id).select("userName imgUrl createdAt");
 
         if (!user) {
             const error = new Error("Utilisateur introuvable !");
@@ -189,6 +190,13 @@ export const updatePassword = async (req, res, next) => {
 
         if (Buffer.byteLength(oldPwd, "utf8") > 72) {
             const error = new Error("L'ancien mot de passe est trop long !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification de la limite bcrypt du nouveau mot de passe
+        if (Buffer.byteLength(newPwd, "utf8") > 72) {
+            const error = new Error("Le nouveau mot de passe ne doit pas dépasser 72 octets !");
             error.statusCode = 400;
             throw error;
         }
