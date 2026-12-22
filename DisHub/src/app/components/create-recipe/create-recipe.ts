@@ -17,31 +17,6 @@ import { resolveRecipeImageUrl, handleRecipeImageError } from '../../utils/recip
 })
 export class CreateRecipe implements OnDestroy {
 
-  // Injection des dépendances
-  private recipeService = inject(RecipeService);
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-  private route = inject(ActivatedRoute);
-  private authService = inject(AuthService);
-
-  // Identification du mode de fonctionnement
-  isEditMode = signal(false);
-
-  // Identifiant de la recette à modifier
-  recipeId = signal<string | null>(null);
-
-  // État du chargement de la recette
-  isRecipeLoading = signal(false);
-
-  // Autorisation d'afficher le formulaire
-  canEditRecipe = signal(false);
-
-  // Message d'erreur du chargement
-  recipeLoadError = signal('');
-
-  // Message concernant les anciennes difficultés
-  difficultyWarning = signal('');
-
   tagCarouselOptions: OwlOptions = {
     loop: false,
     autoWidth: true,
@@ -67,6 +42,31 @@ export class CreateRecipe implements OnDestroy {
       }
     }
   };
+
+  // Injection des dépendances
+  private recipeService = inject(RecipeService);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private authService = inject(AuthService);
+
+  // Identification du mode de fonctionnement
+  isEditMode = signal(false);
+
+  // Identifiant de la recette à modifier
+  recipeId = signal<string | null>(null);
+
+  // État du chargement de la recette
+  isRecipeLoading = signal(false);
+
+  // Autorisation d'afficher le formulaire
+  canEditRecipe = signal(false);
+
+  // Message d'erreur du chargement
+  recipeLoadError = signal('');
+
+  // Message concernant les anciennes difficultés
+  difficultyWarning = signal('');
 
   // Données du formulaire
   recipe: RecipeForm = {

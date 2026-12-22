@@ -11,6 +11,8 @@ export const searchRecettes = async (req, res, next) => {
         const allowedParams = [
             "search",
             "tags",
+            "ingredients",
+            "maxTime",
             "sortBy",
             "order",
             "page",
@@ -38,6 +40,8 @@ export const searchRecettes = async (req, res, next) => {
         const {
             search,
             tags,
+            ingredients,
+            maxTime,
             sortBy = "date",
             order = "desc",
             page = "1",
@@ -70,6 +74,51 @@ export const searchRecettes = async (req, res, next) => {
         // Vérification de la longueur du paramètre tags
         if (tags !== undefined && tags.length > 500) {
             const error = new Error("Le paramètre tags est trop long !");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du type de ingredients
+        if (
+            ingredients !== undefined &&
+            typeof ingredients !== "string"
+        ) {
+            const error = new Error(
+                "Paramètre d'ingrédients invalide !"
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification de la longueur du paramètre ingredients
+        if (
+            ingredients !== undefined &&
+            ingredients.length > 1000
+        ) {
+            const error = new Error(
+                "Le paramètre ingredients est trop long !"
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Vérification du format du temps maximal
+        if ( maxTime !== undefined && ( typeof maxTime !== "string" || !/^[1-9][0-9]*$/.test(maxTime))) {
+            const error = new Error(
+                "Temps maximal invalide !"
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        // Conversion du temps maximal en nombre
+        const maxTimeNumber = maxTime !== undefined ? Number(maxTime) : undefined;
+
+        // Vérification des limites du temps maximal
+        if ( maxTimeNumber !== undefined && (!Number.isSafeInteger(maxTimeNumber) || maxTimeNumber < 1 || maxTimeNumber > 1440 )) {
+            const error = new Error(
+                "Le temps maximal doit être compris entre 1 et 1440 minutes !"
+            );
             error.statusCode = 400;
             throw error;
         }
@@ -143,15 +192,41 @@ export const searchRecettes = async (req, res, next) => {
         // Création de l'objet contenant les filtres
         const filters = {};
 
-        // Recherche par nom sans distinction d'accents
+        // Recherche par nom de recette ou par ingrédients
         if (search && search.trim() !== "") {
-            const regex = buildAccentInsensitiveRegex(search.trim());
 
-            if (regex !== "") {
-                filters.nom_recette = {
-                    $regex: regex,
-                    $options: "i"
-                };
+            // Transformation de la recherche en mots
+            const searchTerms = search
+                .trim()
+                .toLowerCase()
+                .split(/[\s,]+/)
+                .filter(term => term !== "");
+
+            // Suppression des mots génériques et des doublons
+            const ignoredTerms = ["recette", "recettes", "recipe", "recipes"];
+            const selectedTerms = [...new Set(searchTerms)].filter(term => !ignoredTerms.includes(term));
+
+            // Construction des expressions régulières
+            const searchRegexes = selectedTerms.map(term => buildAccentInsensitiveRegex(term)).filter(regex => regex !== "");
+
+            // Recherche de chaque mot dans le nom ou les ingrédients
+            if (searchRegexes.length > 0) {
+                filters.$and = searchRegexes.map(regex => ({
+                    $or: [
+                        {
+                            nom_recette: {
+                                $regex: regex,
+                                $options: "i"
+                            }
+                        },
+                        {
+                            ingredients: {
+                                $regex: regex,
+                                $options: "i"
+                            }
+                        }
+                    ]
+                }));
             }
         }
 
@@ -184,6 +259,62 @@ export const searchRecettes = async (req, res, next) => {
                     $all: selectedTags
                 };
             }
+        }
+
+        // Filtrage par ingrédients
+        if (ingredients && ingredients.trim() !== "") {
+
+            // Transformation du paramètre en tableau
+            const selectedIngredients = ingredients
+                .split(",")
+                .map(ingredient => ingredient.trim())
+                .filter(ingredient => ingredient !== "");
+
+            // Vérification du nombre d'ingrédients recherchés
+            if (selectedIngredients.length > 10) {
+                const error = new Error(
+                    "Vous ne pouvez pas rechercher plus de 10 ingrédients !"
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            // Vérification de la longueur des ingrédients
+            if (
+                selectedIngredients.some(
+                    ingredient => ingredient.length > 100
+                )
+            ) {
+                const error = new Error(
+                    "Un ingrédient recherché ne doit pas dépasser 100 caractères !"
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            // Construction des expressions régulières
+            const ingredientRegexes = selectedIngredients
+                .map(ingredient =>
+                    buildAccentInsensitiveRegex(ingredient)
+                )
+                .filter(regex => regex !== "")
+                .map(regex => new RegExp(regex, "i"));
+
+            // Application du filtre MongoDB
+            if (ingredientRegexes.length > 0) {
+                filters.ingredients = {
+                    $all: ingredientRegexes
+                };
+            }
+        }
+
+        // Filtrage par temps de préparation maximal
+        if (maxTimeNumber !== undefined) {
+
+            filters.time = {
+                $lte: maxTimeNumber
+            };
+
         }
 
         // Détermination de la collation selon les filtres utilisés

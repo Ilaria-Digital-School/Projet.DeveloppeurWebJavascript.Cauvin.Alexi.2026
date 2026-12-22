@@ -57,3 +57,29 @@ export interface UpdateRecipeResponse {
     createdAt: string;
   };
 }
+
+// Paramètres de recherche des recettes
+export interface RecipeSearchParams {
+  search?: string;
+  tags?: string[];
+  ingredients?: string[];
+  maxTime?: number;
+  sortBy?: 'date' | 'rating';
+  order?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+// Informations de pagination des recettes
+export interface RecipePagination {
+  currentPage: number;
+  limit: number;
+  totalRecettes: number;
+  totalPages: number;
+}
+
+// Réponse du backend après une recherche de recettes
+export interface RecipeSearchResponse {
+  recettes: RecipeDetailsData[];
+  pagination: RecipePagination;
+}

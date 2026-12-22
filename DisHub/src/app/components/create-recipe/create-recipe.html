@@ -305,8 +305,7 @@
                 <div class="add_tag_recipe_wrapper">
                     <owl-carousel-o [options]="tagCarouselOptions">
                         @for (tag of availableTags; track tag) {
-                            <ng-template carouselSlide [id]="tag">
-
+                            <ng-template carouselSlide [id]="tag" [width]="125">
                                 <button type="button" class="tag" (click)="toggleTag(tag)" [class.selected]="recipe.tag.includes(tag)" [attr.aria-pressed]="recipe.tag.includes(tag)">
                                     <img src="/assets/img/filtres_tag/tag_pizza.png" alt="">
                                     <span>{{ tag }}</span>

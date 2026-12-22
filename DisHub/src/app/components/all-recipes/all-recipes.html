@@ -12,82 +12,134 @@
         <!-- filtres-->
 
         <div class="filtres_homepage">
-
             <div class="wrapper_filtres_homepage">
+
+                <!-- Barre de recherche -->
+
                 <search>
-                    <form>
-                        <input type="search" id="listing_search" name="listing_search" placeholder="Research ..."
-                            aria-label="research your receipe" />
-                        <button type="submit" aria-label="research your receipe"><i
-                                class="fa-solid fa-magnifying-glass"></i></button>
+                    <form (ngSubmit)="applyFilters()" novalidate>
+
+                        <input type="search" id="listing_search" name="listing_search" placeholder="Search a recipe..." aria-label="Search by recipe name or ingredient" maxlength="100" [(ngModel)]="search"/>
+                        <button type="submit" aria-label="Search recipes">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        </button>
+
                     </form>
                 </search>
 
+                <!-- Affichage des tags -->
+
                 <div class="tag_filter_btn">
-                    <button id="afficherFiltreTag">Choose your filter</button>
+
+                    <button type="button" id="afficherFiltreTag" (click)="toggleFilters()" [attr.aria-expanded]="filtersVisible()" aria-controls="recipe_filters">
+                        Choose your filters
+                    </button>
+
                 </div>
 
+                <!-- Critère de tri -->
+
                 <div class="select_filter_btn">
+
                     <div class="btn_text_select">
-                        <p>Sort by: </p>
+                        <p>Sort by:</p>
                     </div>
-                    <select name="sort_by" id="sort_by">
-                        <option value="sort_by_none">--Choose an option--</option>
-                        <option value="sort_by_date">🕒 Date</option>
-                        <option value="sort_by_rate">⭐ Rating</option>
-                        <option value="sort_by_asc">⬆️ Ascending</option>
-                        <option value="sort_by_desc">⬇️ Descending</option>
+
+                    <select name="sort_by" id="sort_by" aria-label="Sort by" [(ngModel)]="sortBy" (ngModelChange)="applyFilters()">
+                        <option value="date">🕒 Date</option>
+                        <option value="rating">⭐ Rating</option>
+                    </select>
+
+                </div>
+
+                <!-- Sens du tri -->
+
+                <div class="select_filter_btn">
+
+                    <div class="btn_text_select">
+                        <p>Order:</p>
+                    </div>
+
+                    <select name="sort_order" id="sort_order" aria-label="Sort order" [(ngModel)]="order" (ngModelChange)="applyFilters()">
+                        <option value="desc">⬇️ Descending</option>
+                        <option value="asc">⬆️ Ascending</option>
                     </select>
                 </div>
             </div>
-
         </div>
 
-        <!-- Affichage des tags -->
+        <!-- Slider des tags -->
 
-        <div class="wrapper_tag hidden">
-
-            <!-- implémenter slider -->
-            <div class="tag">
-                <img src="img/filtres_tag/tag_pizza.png" alt="image tag">
-                <h3>Pizzas</h3>
-            </div>
-
-            <div class="tag">
-                <img src="img/filtres_tag/tag_pizza.png" alt="image tag">
-                <h3>Pizzas</h3>
-            </div>
-
-            <div class="tag">
-                <img src="img/filtres_tag/tag_pizza.png" alt="image tag">
-                <h3>Pizzas</h3>
-            </div>
-
-        </div>
-
-        <!-- Cards recettes -->
-
-        <div class="wrapper_recipe">
-            @if (isLoading()) {
-
-                <p role="status">Loading recipes...</p>
-
-            } @else if (errorMessage()) {
-
-                <p role="alert">{{ errorMessage() }}</p>
-
-            } @else {
-            <div class="wrapper_recipe">
-                @for (recipe of recipes(); track recipe._id) {
-                    <app-recipe-card [recipeInput]="recipe"></app-recipe-card>
-                } @empty {
-                    <p>No recipes available yet.</p>
-                }
-            </div>
+        <div id="recipe_filters">
+            @if (filtersVisible()) {
+                <div class="wrapper_tag">
+                    <owl-carousel-o [options]="tagCarouselOptions">
+                        @for (tag of availableTags; track tag) {
+                            <ng-template carouselSlide [id]="tag" [width]="125">
+                                <button type="button" class="tag" (click)="toggleTag(tag)" [class.selected]="selectedTags.includes(tag)" [attr.aria-pressed]="selectedTags.includes(tag)">
+                                    <img src="/assets/img/filtres_tag/tag_pizza.png" alt="" />
+                                    <span>{{ tag }}</span>
+                                </button>
+                            </ng-template>
+                        }
+                    </owl-carousel-o>
+                </div>
             }
         </div>
 
+        <!-- Erreurs de validation -->
+
+        @if (filterError()) {
+            <p class="recipe_filter_error" role="alert">
+                {{ filterError() }}
+            </p>
+        }
+
+        <!-- Cards recettes -->
+
+        @if (isLoading()) {
+        <p role="status">
+            Loading recipes...
+        </p>
+        } @else if (errorMessage()) {
+        <p role="alert">
+            {{ errorMessage() }}
+        </p>
+        } @else {
+        <!--<p class="recipe_results_count" role="status">
+            {{ pagination().totalRecettes }} recipe(s) found
+        </p>-->
+        <div class="wrapper_recipe">
+            @for (recipe of recipes(); track recipe._id) {
+            <app-recipe-card [recipeInput]="recipe">
+            </app-recipe-card>
+            } @empty {
+            <p>No recipes found.</p>
+            }
+        </div>
+        }
+
         <!-- Pagination -->
+
+
+        <!-- Pagination -->
+
+        @if (!isLoading() && !errorMessage() && pagination().totalPages > 1) {
+            <div class="recipe_pagination" aria-label="Recipe pagination">
+                <button type="button" (click)="previousPage()" [disabled]="pagination().currentPage <= 1">
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Previous
+                </button>
+
+                <p role="status">
+                    Page {{ pagination().currentPage }}
+                    / {{ pagination().totalPages }}
+                </p>
+
+                <button type="button" (click)="nextPage()" [disabled]="pagination().currentPage >= pagination().totalPages">
+                    Next <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        }
 
         <!-- Bouton all recette -->
 
