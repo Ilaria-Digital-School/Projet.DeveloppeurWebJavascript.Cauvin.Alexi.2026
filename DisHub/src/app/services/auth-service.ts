@@ -14,6 +14,11 @@ export class AuthService {
   private router = inject(Router);
   private connectedUser = signal<any>(null);
   private authReady = signal(false);
+
+  // Version de la session utilisateur
+  private sessionVersion = signal(0);
+  readonly sessionVersionSignal = this.sessionVersion.asReadonly();
+
   private authInitializing = false;
   readonly isAuthReadySignal = this.authReady.asReadonly();
 
@@ -32,19 +37,17 @@ export class AuthService {
       sessionStorage.setItem('token', token);
       this.connectedUser.set(user);
       this.authReady.set(true);
+      this.sessionVersion.update(version => version + 1);
     }
 
   }
 
   // Récupération du JWT
   getToken(): string | null {
-
     if (isPlatformBrowser(this.platformId)) {
       return sessionStorage.getItem('token');
     }
-
     return null;
-
   }
 
   // Récupération de l'utilisateur connecté
@@ -120,6 +123,7 @@ export class AuthService {
 
         this.connectedUser.set(user);
         this.authReady.set(true);
+        this.sessionVersion.update(version => version + 1);
       },
 
       error: (err) => {
@@ -181,6 +185,7 @@ export class AuthService {
 
     this.connectedUser.set(null);
     this.authReady.set(true);
+    this.sessionVersion.update(version => version + 1);
   }
 
 }

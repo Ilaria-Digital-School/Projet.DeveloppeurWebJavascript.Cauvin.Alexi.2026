@@ -1,3 +1,7 @@
 .text_instruction_the_recipe p {
     white-space: pre-line;
 }
+
+.comment_form_content textarea:focus-visible{
+    outline: none;
+}

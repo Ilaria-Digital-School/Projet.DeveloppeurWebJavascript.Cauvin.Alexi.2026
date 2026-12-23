@@ -139,45 +139,367 @@
     </section>
 
     <section id="comments_the_recipe" class="comments_the_recipe">
-
         <div class="title_comments_the_recipe">
-            <img src="/assets/img/img_title_comments.png" alt="image title comments">
-            <h3>Comments</h3>
+            <img src="/assets/img/img_title_comments.png" alt="Image du titre Commentaire">
+            <h3>
+                Comments
+                @if (!isCommentsLoading() && !commentsError()) {
+                    ({{ totalComments() }})
+                }
+            </h3>
         </div>
 
         <div class="wrapper_comments">
 
-            <div class="card_comments">
-                <div class="card_comments_header">
-                    <div class="avatar">
-                        <img src="/assets/img/profil/profil.png" alt="avatar">
+            <!-- Publication d'un commentaire -->
+
+            <!-- Template réutilisable de modification -->
+            <ng-template #editCommentTemplate>
+                <form class="edit_comment_form" [formGroup]="editCommentForm" (ngSubmit)="updateComment()" novalidate>
+                    <div class="comment_form_content">
+                        <label for="edit_comment_content">
+                            Edit your comment
+                        </label>
+
+                        <textarea id="edit_comment_content" formControlName="content" rows="4" maxlength="500" required aria-describedby="edit_character_count edit_content_error" [attr.aria-invalid]="editCommentForm.controls.content.touched && editCommentForm.controls.content.invalid ? 'true' : null" [readOnly]="isCommentActionPending()"></textarea>
+
+                        <div class="comment_form_footer">
+                            <p id="edit_character_count" class="comment_character_count">
+                                {{ editCommentForm.controls.content.value.length }} / 500 characters
+                            </p>
+
+                            <div class="reply_form_actions">
+                                <button type="button" class="btn_cancel_comment" (click)="cancelEditComment()" [disabled]="isCommentActionPending()">
+                                    Cancel
+                                </button>
+
+                                <button type="submit" class="btn_submit_comment" [disabled]="editCommentForm.invalid || !hasCommentChanged() || isCommentWriteBlocked()">
+                                    @if (isCommentUpdating()) {
+                                        Saving changes...
+                                    } @else {
+                                        Save changes
+                                    }
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="edit_content_error">
+                            @if (editCommentForm.controls.content.touched) {
+                                @if (editCommentForm.controls.content.hasError('required') || editCommentForm.controls.content.hasError('emptyComment')) {
+                                    <p class="comment_submit_error">
+                                        Your comment cannot be empty.
+                                    </p>
+                                } @else if (editCommentForm.controls.content.hasError('maxlength')) {
+                                    <p class="comment_submit_error">
+                                        Your comment cannot exceed 500 characters.
+                                    </p>
+                                }
+                            }
+                        </div>
+
+                        @if (editCommentError()) {
+                            <p class="comment_submit_error" role="alert">
+                                {{ editCommentError() }}
+                            </p>
+
+                            <button type="button" class="btn_retry_comments" (click)="refreshComments()" [disabled]="isCommentActionPending() || isCommentsLoading()">
+                                Refresh comments
+                            </button>
+                        }
                     </div>
-                    <div class="user_infos_comments">
-                        <p>Name User</p>
-                        <p><i>12 days ago</i></p>
+                </form>
+            </ng-template>
+
+            @if (!isAuthReady()) {
+                <p class="comments_status" role="status">
+                    Checking your session...
+                </p>
+            } @else if (connectedUser(); as currentUser) {
+                <form class="card_comments comment_form" [formGroup]="commentForm" (ngSubmit)="addComment()" novalidate>
+                    <div class="card_comments_header">
+                        <div class="avatar">
+                            <img [src]="currentUser.imgUrl || defaultProfileImage" alt="Image profil utilisateur" (error)="handleProfileImageError($event)">
+                        </div>
+
+                        <div class="user_infos_comments">
+                            <p>{{ currentUser.userName }}</p>
+                        </div>
                     </div>
+
+                    <div class="comment_form_content">
+                        <label for="comment_content">
+                            Leave a comment
+                        </label>
+                        <textarea id="comment_content" formControlName="content" rows="4" maxlength="500" required placeholder="Write your comment here..." aria-describedby="comment_character_count comment_content_error" [attr.aria-invalid]="commentForm.controls.content.touched && commentForm.controls.content.invalid ? 'true' : null" [readOnly]="isCommentActionPending()"></textarea>
+
+                        <div class="comment_form_footer">
+                            <p id="comment_character_count" class="comment_character_count">
+                                {{ commentForm.controls.content.value.length }} / 500 characters
+                            </p>
+
+                            <button type="submit" class="btn_submit_comment" [disabled]="commentForm.invalid || isCommentWriteBlocked()">
+                                @if (isCommentSubmitting()) {
+                                    Posting comment...
+                                } @else {
+                                    Post comment
+                                }
+                            </button>
+                        </div>
+
+                        <div id="comment_content_error">
+                            @if (commentForm.controls.content.touched) {
+                                @if (commentForm.controls.content.hasError('required') || commentForm.controls.content.hasError('emptyComment')) {
+                                    <p class="comment_submit_error">
+                                        Your comment cannot be empty.
+                                    </p>
+                                } @else if (commentForm.controls.content.hasError('maxlength')) {
+                                    <p class="comment_submit_error">
+                                        Your comment cannot exceed 500 characters.
+                                    </p>
+                                }
+                            }
+                        </div>
+                    </div>
+                </form>
+            } @else {
+                <div class="comments_status comment_signin">
+
+                    <p>Please sign in to leave a comment.</p>
+
+                    <a routerLink="/Authentificiation" [queryParams]="{ mode: 'signin' }" class="btn_submit_comment">
+                        Sign in
+                    </a>
                 </div>
-                <div class="text_comments">
-                    <p>
-                        Lorem ipsum dolor sit, amet consectetur adipisicing elit. Corporis aut voluptas nostrum eum vero
-                        enim, laboriosam illo et voluptatem cumque distinctio itaque quasi non nulla. Quia soluta cum ut
-                        a.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Corporis aut voluptas nostrum eum
-                        vero enim, laboriosam illo et voluptatem cumque distinctio itaque quasi non nulla. Quia soluta
-                        cum ut a.
+            }
+            @if (isAuthReady() && connectedUser() && commentSubmitError()) {
+                <div class="comments_status">
+                    <p class="comment_submit_error" role="alert">
+                        {{ commentSubmitError() }}
                     </p>
-                </div>
-                <div class="option_comments">
-                    <div class="respond_comments item_icon_comments">
-                        <i class="fa-solid fa-reply"></i>
-                    </div>
-                    <div class="report_comments item_icon_comments">
-                        <i class="fa-solid fa-circle-exclamation"></i>
-                    </div>
-                </div>
-            </div>
 
+                    <button type="button" class="btn_retry_comments" (click)="refreshComments()" [disabled]="isCommentActionPending() || isCommentsLoading()">
+                        Refresh comments
+                    </button>
+                </div>
+            }
+            @if (isAuthReady() && connectedUser() && commentSubmitSuccess()) {
+                <p class="comments_status comment_submit_success" role="status">
+                    {{ commentSubmitSuccess() }}
+                </p>
+            }
+
+            <!-- Actualisation nécessaire après une opération -->
+            @if (commentsRefreshRequired()) {
+                <div class="comments_status comments_refresh_required">
+                    <p role="status">
+                        The comments need to be refreshed before another action can be performed. Please check the current conversation before trying again.
+                    </p>
+
+                    <button type="button" class="btn_retry_comments" (click)="refreshComments()" [disabled]="isCommentActionPending() || isCommentsLoading()">
+                        @if (isCommentsLoading()) {
+                            Refreshing comments...
+                        } @else {
+                            Refresh comments
+                        }
+                    </button>
+                </div>
+            }
+
+            @if (isCommentsLoading()) {
+                <p class="comments_status" role="status">
+                    Loading comments...
+                </p>
+            } @else if (commentsError()) {
+                <div class="comments_status">
+                    <p role="alert">
+                        {{ commentsError() }}
+                    </p>
+
+                    <button type="button" class="btn_retry_comments" (click)="refreshComments()" [disabled]="isCommentActionPending() || isCommentsLoading()">
+                        Try again
+                    </button>
+                </div>
+            } @else {
+                @for (comment of comments(); track comment._id) {
+                    <article class="card_comments">
+                        @if (comment.isDeleted) {
+                            <div class="text_comments deleted_comment">
+                                <p>This comment has been deleted.</p>
+                            </div>
+                        } @else {
+                            <div class="card_comments_header">
+                                <div class="avatar">
+                                    <img [src]="comment.userId?.imgUrl || defaultProfileImage" alt="Image de profil de l'utilisateur" (error)="handleProfileImageError($event)">
+                                </div>
+
+                                <div class="user_infos_comments">
+                                    <p>
+                                        {{ comment.userId?.userName || 'Unknown user' }}
+                                    </p>
+                                    <p>
+                                        <i>
+                                            {{ comment.createdAt | date:'longDate' }}
+                                        </i>
+                                    </p>
+                                </div>
+                            </div>
+
+                            @if (editingCommentId() === comment._id && isCommentOwner(comment)) {
+                                <ng-container
+                                    [ngTemplateOutlet]="editCommentTemplate">
+                                </ng-container>
+                            } @else {
+                                <div class="text_comments">
+                                    <p>{{ comment.content }}</p>
+                                </div>
+                            }
+            
+                            @if (isAuthReady() && connectedUser()) {
+                                <div class="option_comments">
+                                    <button type="button" class="item_icon_comments btn_comment_action" (click)="openReplyForm(comment)" [disabled]="isCommentWriteBlocked()" [attr.aria-expanded]="replyingToCommentId() === comment._id" [attr.aria-label]="'Reply to ' + (comment.userId?.userName || 'this comment')">
+                                        <i class="fa-solid fa-reply" aria-hidden="true"></i>
+                                        <span>Reply</span>
+                                    </button>
+                                    @if (isCommentOwner(comment) && editingCommentId() !== comment._id) {
+                                        <button type="button" class="item_icon_comments btn_comment_action" (click)="openEditComment(comment._id)" [disabled]="isCommentWriteBlocked()" aria-label="Edit your comment">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                            <span>Edit</span>
+                                        </button>
+                                    }
+                                    @if (isCommentOwner(comment)) {
+                                        <button type="button" class="item_icon_comments btn_comment_action btn_delete_comment" (click)="deleteComment(comment._id)" [disabled]="isCommentWriteBlocked()" aria-label="Delete your comment">
+                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                            @if (deletingCommentId() === comment._id) {
+                                                <span>Deleting...</span>
+                                            } @else {
+                                                <span>Delete</span>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+
+                                @if (isAuthReady() && connectedUser() && replyingToCommentId() === comment._id) {
+                                    <form class="reply_form" [formGroup]="replyForm" (ngSubmit)="addReply()" novalidate>
+                                        <div class="comment_form_content">
+                                            <label for="reply_content">
+                                                Reply to {{ comment.userId?.userName || 'this comment' }}
+                                            </label>
+
+                                            <textarea id="reply_content" formControlName="content" rows="3" maxlength="500" required placeholder="Write your reply here..." aria-describedby="reply_character_count reply_content_error" [attr.aria-invalid]="replyForm.controls.content.touched && replyForm.controls.content.invalid ? 'true' : null" [readOnly]="isCommentActionPending()"></textarea>
+
+                                            <div class="comment_form_footer">
+                                                <p id="reply_character_count" class="comment_character_count">
+                                                    {{ replyForm.controls.content.value.length }} / 500 characters
+                                                </p>
+                                                <div class="reply_form_actions">
+                                                    <button type="button" class="btn_cancel_comment" (click)="cancelReply()" [disabled]="isCommentActionPending()">
+                                                        Cancel
+                                                    </button>
+
+                                                    <button type="submit" class="btn_submit_comment" [disabled]="replyForm.invalid || isCommentActionPending()">
+                                                        @if (isReplySubmitting()) {
+                                                            Posting reply...
+                                                        } @else {
+                                                            Post reply
+                                                        }
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div id="reply_content_error">
+                                                @if (replyForm.controls.content.touched) {
+                                                    @if (replyForm.controls.content.hasError('required') || replyForm.controls.content.hasError('emptyComment')) {
+                                                        <p class="comment_submit_error">
+                                                            Your reply cannot be empty.
+                                                        </p>
+                                                    } @else if (replyForm.controls.content.hasError('maxlength')) {
+                                                        <p class="comment_submit_error">
+                                                            Your reply cannot exceed 500 characters.
+                                                        </p>
+                                                    }
+                                                }
+                                            </div>
+
+                                            @if (replySubmitError()) {
+                                                <p class="comment_submit_error" role="alert">
+                                                    {{ replySubmitError() }}
+                                                </p>
+
+                                                <button type="button" class="btn_retry_comments" (click)="refreshComments()" [disabled]="isCommentActionPending() || isCommentsLoading()">
+                                                    Refresh comments
+                                                </button>
+                                            }
+                                        </div>
+                                    </form>
+                                }
+                            }
+                        }
+                    </article>
+                    @if (comment.replies.length > 0) {
+                        <div class="wrapper_replies">
+                            @for (reply of comment.replies; track reply._id) {
+                                <article class="card_comments card_reply">
+                                    @if (reply.isDeleted) {
+                                        <div class="text_comments deleted_comment">
+                                            <p>This comment has been deleted.</p>
+                                        </div>
+                                    } @else {
+                                        <div class="card_comments_header">
+                                            <div class="avatar">
+                                                <img [src]="reply.userId?.imgUrl || defaultProfileImage" alt="image de profil utilisateur" (error)="handleProfileImageError($event)">
+                                            </div>
+
+                                            <div class="user_infos_comments">
+                                                <p>
+                                                    {{ reply.userId?.userName || 'Unknown user' }}
+                                                </p>
+                                                <p>
+                                                    <i>
+                                                        {{ reply.createdAt | date:'longDate' }}
+                                                    </i>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        @if (editingCommentId() === reply._id && isCommentOwner(reply)) {
+                                            <ng-container
+                                                [ngTemplateOutlet]="editCommentTemplate">
+                                            </ng-container>
+                                        } @else {
+                                            <div class="text_comments">
+                                                <p>{{ reply.content }}</p>
+                                            </div>
+                                        }
+                                        @if (isCommentOwner(reply)) {
+                                            <div class="option_comments">
+                                                @if (editingCommentId() !== reply._id) {
+
+                                                    <button type="button" class="item_icon_comments btn_comment_action" (click)="openEditComment(reply._id)" [disabled]="isCommentActionPending()" aria-label="Edit your reply">
+                                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                        <span>Edit</span>
+                                                    </button>
+                                                }
+                                                <button type="button" class="item_icon_comments btn_comment_action btn_delete_comment" (click)="deleteComment(reply._id)" [disabled]="isCommentActionPending()" aria-label="Delete your reply">
+                                                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+
+                                                    @if (deletingCommentId() === reply._id) {
+                                                        <span>Deleting...</span>
+                                                    } @else {
+                                                        <span>Delete</span>
+                                                    }
+                                                </button>
+                                            </div>
+                                        }
+                                    }
+                                </article>
+                            }
+                        </div>
+                    }
+                } @empty {
+                    <p class="comments_status" role="status">
+                        No comments yet. Be the first to comment!
+                    </p>
+                }
+            }
         </div>
-
     </section>
 
     <section id="more_recipes" class="more_recipes">

@@ -8,13 +8,13 @@ export const addComment = async (req, res, next) => {
 
         const { content, parentId } = req.body || {};
 
-        const recette = await Recette.findById(req.params.id);
-
         if (!mongoose.isObjectIdOrHexString(req.params.id)) {
             const error = new Error("Identifiant de recette invalide !");
             error.statusCode = 400;
             throw error;
         }
+
+        const recette = await Recette.findById(req.params.id);
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -96,13 +96,13 @@ export const addComment = async (req, res, next) => {
 export const getCommentsByRecette = async (req, res, next) => {
     try {
 
-        const recette = await Recette.findById(req.params.id);
-
         if (!mongoose.isObjectIdOrHexString(req.params.id)) {
             const error = new Error("Identifiant de recette invalide !");
             error.statusCode = 400;
             throw error;
         }
+
+        const recette = await Recette.findById(req.params.id);
 
         if (!recette) {
             const error = new Error("Recette introuvable !");
@@ -221,13 +221,13 @@ export const updateComment = async (req, res, next) => {
 export const deleteComment = async (req, res, next) => {
     try {
 
-        const comment = await Comment.findById(req.params.commentId);
-
         if (!mongoose.isObjectIdOrHexString(req.params.commentId)) {
             const error = new Error("Identifiant de commentaire invalide !");
             error.statusCode = 400;
             throw error;
         }
+
+        const comment = await Comment.findById(req.params.commentId);
 
         if (!comment || comment.isDeleted === true) {
             const error = new Error("Commentaire introuvable !");
